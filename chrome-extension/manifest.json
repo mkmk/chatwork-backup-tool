@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Chatwork Chat Backup Tool",
+  "version": "1.0.0",
+  "description": "Chatworkの過去ログを全件完全バックアップ＆オフラインビューア付きでエクスポート",
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": ["https://*.chatwork.com/*"],
+  "action": {
+    "default_title": "Chatwork Backup",
+    "default_popup": "popup.html"
+  }
+}
