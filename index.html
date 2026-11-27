@@ -3,562 +3,1108 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Chatwork Backup Tool - チャットワークのチャット履歴を1クリックで完全バックアップ</title>
-<meta name="description" content="Chatworkの解約・ダウングレード時に消えてしまうチャット履歴を全件完全バックアップ。オフラインで閲覧・検索できるビューアとJSONを1クリックで自動生成。">
+<title>Chatwork Backup Tool - チャットワーク履歴一括バックアップ</title>
+<meta name="description" content="Chatworkの解約・プラン変更時に失われる全チャット履歴を完全バックアップ。オフライン閲覧HTMLビューアと完全構造化JSONを1クリックで手元に保存します。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --primary: #0066cc;
-    --primary-light: #e6f0fa;
-    --primary-dark: #004d99;
-    --accent: #10b981;
-    --danger: #ef4444;
-    --danger-light: #fef2f2;
-    --warning: #f59e0b;
-    --dark: #0f172a;
-    --slate: #334155;
-    --muted: #64748b;
-    --light-bg: #f8fafc;
-    --card-bg: #ffffff;
-    --border: #e2e8f0;
-    --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
-    --shadow-md: 0 10px 25px -5px rgba(0, 102, 204, 0.08), 0 8px 10px -6px rgba(0, 102, 204, 0.04);
-    --shadow-lg: 0 20px 35px -10px rgba(15, 23, 42, 0.12);
+    --bg-page: #090d16;
+    --bg-surface: #111827;
+    --bg-surface-elevated: #161f33;
+    --bg-surface-highlight: #1e293b;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-focus: rgba(244, 63, 94, 0.5);
+    --primary: #f43f5e;
+    --primary-glow: rgba(244, 63, 94, 0.3);
+    --primary-hover: #e11d48;
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.25);
+    --success: #10b981;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --font-heading: 'Plus Jakarta Sans', 'Noto Sans JP', sans-serif;
+    --font-body: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; }
+
+  html {
+    scroll-behavior: smooth;
+    background: var(--bg-page);
+    color: var(--text-main);
+  }
+
   body {
-    font-family: 'Plus Jakarta Sans', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
-    color: var(--dark);
-    background: #ffffff;
+    font-family: var(--font-body);
+    font-size: 1rem;
     line-height: 1.65;
+    background: var(--bg-page);
+    color: var(--text-main);
+    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
-  .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
-  /* Header */
-  header {
-    position: sticky; top: 0; z-index: 1000;
-    background: rgba(255, 255, 255, 0.88);
+  /* Typography Scale (Strict 3 body scale steps) */
+  h1, h2, h3 {
+    font-family: var(--font-heading);
+    color: var(--text-main);
+    letter-spacing: -0.025em;
+  }
+
+  h1 {
+    font-size: clamp(2.5rem, 5.5vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  h2 {
+    font-size: clamp(1.75rem, 3.2vw, 2.35rem);
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 1.25rem;
+  }
+
+  h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-bottom: 0.5rem;
+  }
+
+  p, li {
+    font-size: 1rem;
+    color: var(--text-muted);
+    max-width: 65ch;
+  }
+
+  .text-sm {
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Container */
+  .container {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+
+  /* Header (Borderless, bleeds to y = 0) */
+  .site-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 100;
+    padding: 1.25rem 0;
+    transition: background 180ms var(--ease-out), backdrop-filter 180ms var(--ease-out), border-color 180ms var(--ease-out);
+  }
+
+  .site-header.scrolled {
+    background: rgba(9, 13, 22, 0.85);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border);
-    transition: all 0.2s;
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 0.875rem 0;
   }
-  .nav { display: flex; justify-content: space-between; align-items: center; height: 70px; }
-  .logo {
-    font-weight: 800; font-size: 19px; color: var(--dark);
-    display: flex; align-items: center; gap: 10px; text-decoration: none; letter-spacing: -0.01em;
-  }
-  .logo-icon {
-    width: 32px; height: 32px; background: linear-gradient(135deg, #0066cc, #38bdf8);
-    border-radius: 8px; display: flex; align-items: center; justify-content: center;
-    color: #fff; font-size: 16px; box-shadow: 0 4px 10px rgba(0,102,204,0.3);
-  }
-  .badge-tag {
-    font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 20px;
-    background: #e0f2fe; color: #0284c7; text-transform: uppercase; letter-spacing: 0.05em;
-  }
-  .nav-links { display: flex; align-items: center; gap: 20px; }
-  .nav-link { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; transition: color 0.15s; }
-  .nav-link:hover { color: var(--primary); }
-  .btn-outline {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border);
-    background: #fff; color: var(--dark); text-decoration: none; font-size: 13.5px; font-weight: 600;
-    transition: all 0.2s ease;
-  }
-  .btn-outline:hover { background: #f8fafc; border-color: #cbd5e1; transform: translateY(-1px); }
 
-  /* Hero Section */
-  .hero {
-    padding: 90px 0 70px;
-    text-align: center;
-    background: radial-gradient(100% 70% at 50% 0%, #edf6ff 0%, #ffffff 80%);
+  .nav-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    text-decoration: none;
+    color: var(--text-main);
+    font-family: var(--font-heading);
+    font-size: 1.125rem;
+    font-weight: 800;
+  }
+
+  .brand-icon {
+    width: 28px;
+    height: 28px;
+    background: linear-gradient(135deg, var(--primary), #fb7185);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 14px;
+    box-shadow: 0 0 12px var(--primary-glow);
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    list-style: none;
+  }
+
+  .nav-link {
+    text-decoration: none;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: color 160ms var(--ease-out);
+  }
+
+  .nav-link:hover {
+    color: var(--text-main);
+  }
+
+  .nav-github {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.9rem;
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    color: var(--text-main);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: border-color 160ms var(--ease-out), background 160ms var(--ease-out);
+  }
+
+  .nav-github:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: var(--bg-surface-highlight);
+  }
+
+  /* Hero Section (Centered Monumental, No Split Template) */
+  .hero-section {
+    padding-top: clamp(7.5rem, 14vh, 10rem);
+    padding-bottom: 5rem;
     position: relative;
+    text-align: center;
+  }
+
+  .hero-glow {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 800px;
+    height: 480px;
+    background: radial-gradient(circle at 50% 30%, rgba(244, 63, 94, 0.18), rgba(56, 189, 248, 0.08) 50%, transparent 75%);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .hero-content {
+    max-width: 860px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .hero-title {
+    margin-bottom: 1.25rem;
+  }
+
+  .hero-lead {
+    font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+    line-height: 1.6;
+    margin-bottom: 2.5rem;
+    max-width: 620px;
+  }
+
+  /* Action Stage (Tactile Draggable Bookmarklet) */
+  .action-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    width: 100%;
+    margin-bottom: 3.5rem;
+  }
+
+  .btn-drag-bookmarklet {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.1rem 2.25rem;
+    background: linear-gradient(135deg, var(--primary), #e11d48);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 9999px;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: grab;
+    box-shadow: 0 10px 30px -5px var(--primary-glow), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+    transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+    user-select: none;
+    -webkit-user-drag: element;
+  }
+
+  .btn-drag-bookmarklet:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 36px -4px rgba(244, 63, 94, 0.45);
+  }
+
+  .btn-drag-bookmarklet:active {
+    cursor: grabbing;
+    transform: translateY(1px);
+  }
+
+  .drag-icon {
+    display: flex;
+    align-items: center;
+    font-size: 1.2rem;
+  }
+
+  .action-subrow {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    color: var(--text-muted);
+  }
+
+  .btn-copy-code {
+    background: transparent;
+    border: none;
+    color: var(--accent);
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    transition: color 160ms var(--ease-out), background 160ms var(--ease-out);
+  }
+
+  .btn-copy-code:hover {
+    background: rgba(56, 189, 248, 0.1);
+    color: #7dd3fc;
+  }
+
+  /* Interactive Stage: Live Tool Simulator */
+  .interactive-stage {
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    text-align: left;
+  }
+
+  .stage-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem 1.25rem;
+    background: var(--bg-surface-elevated);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .stage-dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .stage-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  .stage-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Segmented Mode Control */
+  .stage-segmented {
+    display: flex;
+    background: rgba(0, 0, 0, 0.35);
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .stage-tab {
+    padding: 4px 12px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: color 150ms var(--ease-out), background 150ms var(--ease-out);
+  }
+
+  .stage-tab.active {
+    background: var(--bg-surface-highlight);
+    color: var(--text-main);
+  }
+
+  .stage-viewport {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    height: 380px;
+  }
+
+  .stage-sidebar {
+    background: rgba(0, 0, 0, 0.2);
+    border-right: 1px solid var(--border-subtle);
+    overflow-y: auto;
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .sim-room {
+    padding: 8px 12px;
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    cursor: default;
+    transition: background 150ms var(--ease-out);
+  }
+
+  .sim-room.active {
+    background: rgba(244, 63, 94, 0.15);
+    color: var(--text-main);
+    font-weight: 600;
+  }
+
+  .sim-badge {
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .sim-room.active .sim-badge {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .stage-feed {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    overflow-y: auto;
+  }
+
+  .sim-progress-box {
+    padding: 1rem 1.25rem;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .sim-progress-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .sim-progress-track {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 9999px;
     overflow: hidden;
   }
-  .hero-pill {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 6px 16px; border-radius: 30px;
-    background: #ffffff; border: 1px solid #bfdbfe;
-    box-shadow: 0 2px 6px rgba(0,102,204,0.06);
-    font-size: 13px; font-weight: 700; color: #0284c7; margin-bottom: 24px;
-  }
-  .hero-pill .dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 0 3px rgba(16,185,129,0.2); }
-  
-  h1 {
-    font-size: 48px; font-weight: 800; line-height: 1.25; margin-bottom: 22px;
-    letter-spacing: -0.03em; color: var(--dark);
-  }
-  h1 span.gradient {
-    background: linear-gradient(135deg, #0066cc 0%, #0ea5e9 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  .hero-desc {
-    font-size: 18px; color: var(--slate); max-width: 720px; margin: 0 auto 40px;
-    line-height: 1.7; font-weight: 400;
+
+  .sim-progress-fill {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    border-radius: 9999px;
   }
 
-  /* Interactive Bookmarklet Zone */
-  .cta-container {
-    max-width: 680px; margin: 0 auto;
-    background: #ffffff;
-    border: 2px dashed #93c5fd;
-    border-radius: 20px;
-    padding: 36px 32px;
-    box-shadow: var(--shadow-md);
-    position: relative;
+  .sim-console {
+    background: #060911;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 1rem;
+    font-size: 0.8125rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #a5f3fc;
+    line-height: 1.6;
+    height: 160px;
+    overflow-y: auto;
   }
-  .drag-target-indicator {
-    position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
-    background: #0284c7; color: #fff; font-size: 11px; font-weight: 700;
-    padding: 3px 12px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.05em;
-  }
-  .bookmarklet-action {
-    display: inline-flex; align-items: center; justify-content: center; gap: 12px;
-    background: linear-gradient(135deg, #0066cc 0%, #0052a3 100%);
-    color: #ffffff;
-    padding: 18px 42px;
-    border-radius: 50px;
-    font-size: 19px;
-    font-weight: 800;
-    text-decoration: none;
-    cursor: grab;
-    box-shadow: 0 10px 25px rgba(0, 102, 204, 0.35);
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-    border: 2px solid rgba(255, 255, 255, 0.2);
-  }
-  .bookmarklet-action:hover {
-    transform: translateY(-3px) scale(1.02);
-    box-shadow: 0 15px 30px rgba(0, 102, 204, 0.45);
-  }
-  .bookmarklet-action:active { cursor: grabbing; }
-  
-  .drag-instruction {
-    font-size: 14px; font-weight: 600; color: var(--slate); margin-top: 18px;
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-  }
-  .code-fallback {
-    margin-top: 18px; padding-top: 18px; border-top: 1px dashed var(--border);
-    display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 12.5px; color: var(--muted);
-  }
-  .copy-btn {
-    background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px;
-    padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--slate);
-    transition: all 0.15s;
-  }
-  .copy-btn:hover { background: #e2e8f0; color: var(--dark); }
 
-  /* Trust Indicators */
-  .trust-strip {
-    display: flex; justify-content: center; align-items: center; gap: 32px;
-    margin-top: 36px; font-size: 13px; color: var(--muted); font-weight: 600;
+  /* Standard Content Sections */
+  .section {
+    padding: 6rem 0;
+    border-top: 1px solid var(--border-subtle);
   }
-  .trust-item { display: flex; align-items: center; gap: 6px; }
-  .trust-item svg { color: var(--accent); }
 
-  /* Problem Cards Section */
-  .section { padding: 90px 0; }
-  .bg-light { background: var(--light-bg); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-  .section-header { text-align: center; max-width: 680px; margin: 0 auto 56px; }
-  .section-tag { font-size: 12.5px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
-  .section-header h2 { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 14px; }
-  .section-header p { color: var(--muted); font-size: 16px; }
+  /* Grid Layouts */
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+  }
 
-  .problem-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
-  .problem-card {
-    background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 32px 28px;
-    box-shadow: var(--shadow-sm); transition: transform 0.2s, box-shadow 0.2s;
-    position: relative; overflow: hidden;
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2rem;
   }
-  .problem-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
-  .problem-badge {
-    display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px;
-    background: var(--danger-light); color: var(--danger); margin-bottom: 18px;
-  }
-  .problem-card h3 { font-size: 19px; font-weight: 700; margin-bottom: 12px; }
-  .problem-card p { font-size: 14.5px; color: var(--muted); line-height: 1.6; }
 
-  /* Live Interactive Comparison (Before vs After) */
-  .solution-banner {
-    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-    border-radius: 20px; padding: 48px; color: #fff; margin-top: 48px;
-    display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center;
+  .editorial-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 2rem;
+    transition: border-color 180ms var(--ease-out), transform 180ms var(--ease-out);
   }
-  .solution-banner h3 { font-size: 26px; font-weight: 800; margin-bottom: 14px; color: #f8fafc; }
-  .solution-banner p { color: #94a3b8; font-size: 15px; margin-bottom: 24px; }
-  .check-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
-  .check-item { display: flex; align-items: center; gap: 10px; font-size: 14.5px; color: #e2e8f0; font-weight: 500; }
-  .check-icon { color: #10b981; font-weight: bold; }
 
-  /* Interactive UI Preview Showcase */
-  .ui-showcase {
-    background: #1e293b; border-radius: 16px; border: 1px solid #334155;
-    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); overflow: hidden;
+  .editorial-card:hover {
+    border-color: rgba(255, 255, 255, 0.16);
+    transform: translateY(-2px);
   }
-  .window-header {
-    background: #0f172a; padding: 12px 18px; display: flex; align-items: center; gap: 8px;
-    border-bottom: 1px solid #334155;
-  }
-  .mac-dot { width: 11px; height: 11px; border-radius: 50%; }
-  .mac-red { background: #ef4444; } .mac-yellow { background: #f59e0b; } .mac-green { background: #10b981; }
-  .window-title { margin-left: 12px; font-size: 12px; color: #94a3b8; font-family: monospace; }
-  .window-body { padding: 24px; font-family: monospace; font-size: 13px; color: #e2e8f0; line-height: 1.7; }
-  .log-line { margin-bottom: 6px; display: flex; gap: 10px; }
-  .log-tag { color: #38bdf8; font-weight: bold; flex-shrink: 0; }
-  .log-success { color: #4ade80; }
 
-  /* Features Grid */
-  .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; }
-  .feature-card {
-    background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 32px;
-    display: flex; gap: 20px; transition: transform 0.2s;
+  .editorial-icon {
+    width: 40px;
+    height: 40px;
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    margin-bottom: 1.25rem;
+    color: var(--primary);
   }
-  .feature-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-sm); }
-  .feature-icon-box {
-    width: 52px; height: 52px; border-radius: 12px;
-    background: var(--primary-light); color: var(--primary);
-    display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0;
-  }
-  .feature-card h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
-  .feature-card p { font-size: 14px; color: var(--muted); line-height: 1.6; }
 
-  /* Steps 1-2-3 */
-  .step-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  /* Step Flow */
+  .steps-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    margin-top: 2rem;
+  }
+
   .step-card {
-    background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 32px 28px;
     position: relative;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 2.25rem 2rem;
   }
-  .step-badge {
-    width: 36px; height: 36px; border-radius: 10px; background: var(--primary);
-    color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center;
-    font-size: 16px; margin-bottom: 20px;
-  }
-  .step-card h4 { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
-  .step-card p { font-size: 14px; color: var(--muted); line-height: 1.6; }
 
-  /* FAQ Accordion */
-  .faq-container { max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-  .faq-card {
-    background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 22px 28px;
-    transition: all 0.2s;
+  .step-label {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    margin-bottom: 0.75rem;
   }
-  .faq-q { font-size: 16px; font-weight: 700; color: var(--dark); margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
-  .faq-q::before { content: "Q."; color: var(--primary); font-weight: 800; }
-  .faq-a { font-size: 14.5px; color: var(--muted); line-height: 1.65; padding-left: 26px; }
 
-  /* Bottom CTA */
-  .bottom-cta {
-    text-align: center; padding: 100px 0;
-    background: radial-gradient(80% 50% at 50% 50%, #eff6ff 0%, #ffffff 100%);
-    border-top: 1px solid var(--border);
+  /* FAQ Accordions */
+  .faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-width: 820px;
+    margin: 2rem auto 0 auto;
   }
-  .bottom-cta h2 { font-size: 38px; font-weight: 800; margin-bottom: 16px; letter-spacing: -0.02em; }
-  .bottom-cta p { font-size: 17px; color: var(--muted); margin-bottom: 36px; }
+
+  .faq-item {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 1.25rem 1.75rem;
+    cursor: pointer;
+    transition: border-color 160ms var(--ease-out);
+  }
+
+  .faq-item:hover {
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  .faq-question {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .faq-chevron {
+    font-size: 1.25rem;
+    color: var(--text-muted);
+    transition: transform 180ms var(--ease-out);
+  }
+
+  .faq-item.open .faq-chevron {
+    transform: rotate(180deg);
+  }
+
+  .faq-answer {
+    display: none;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--text-muted);
+  }
+
+  .faq-item.open .faq-answer {
+    display: block;
+  }
+
+  /* Bottom Call to Action Stage */
+  .cta-stage {
+    text-align: center;
+    padding: 6rem 0;
+    position: relative;
+    background: linear-gradient(180deg, var(--bg-page) 0%, #0d1322 100%);
+    border-top: 1px solid var(--border-subtle);
+  }
 
   /* Footer */
-  footer {
-    background: #0f172a; color: #94a3b8; padding: 50px 0 30px; font-size: 13px; border-top: 1px solid #1e293b;
+  .site-footer {
+    padding: 3rem 0;
+    border-top: 1px solid var(--border-subtle);
+    background: var(--bg-page);
+    text-align: center;
+    color: var(--text-muted);
   }
-  .footer-content { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
-  .footer-logo { font-size: 16px; font-weight: 800; color: #f8fafc; }
-  .footer-links { display: flex; gap: 24px; }
-  .footer-links a { color: #94a3b8; text-decoration: none; transition: color 0.15s; }
-  .footer-links a:hover { color: #38bdf8; }
-  .footer-bottom { text-align: center; border-top: 1px solid #1e293b; padding-top: 24px; font-size: 12px; }
 
+  .footer-links {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .footer-link {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.875rem;
+    transition: color 150ms var(--ease-out);
+  }
+
+  .footer-link:hover {
+    color: var(--text-main);
+  }
+
+  /* Toast Notification */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: #0f172a;
+    border: 1px solid var(--primary);
+    color: #fff;
+    padding: 0.875rem 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 0 15px var(--primary-glow);
+    font-size: 0.875rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(12px);
+    transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+    z-index: 1000;
+  }
+
+  .toast.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+
+  /* Mobile Responsive */
   @media (max-width: 860px) {
-    h1 { font-size: 34px; }
-    .problem-grid, .feature-grid, .step-grid, .solution-banner { grid-template-columns: 1fr; }
-    .solution-banner { padding: 32px 24px; }
-    .trust-strip { flex-direction: column; gap: 12px; }
+    .nav-links { display: none; }
+    .grid-3, .steps-row { grid-template-columns: 1fr; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .stage-viewport { grid-template-columns: 1fr; height: auto; }
+    .stage-sidebar { display: none; }
+    .action-subrow { flex-direction: column; gap: 0.5rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, html {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 </style>
 </head>
 <body>
 
-<!-- Header -->
-<header>
-  <div class="container nav">
-    <a href="#" class="logo">
-      <div class="logo-icon">📦</div>
+<!-- Header (Single compact line) -->
+<header class="site-header" id="site-header">
+  <div class="container nav-inner">
+    <a href="#" class="brand">
+      <div class="brand-icon">✓</div>
       <span>Chatwork Backup Tool</span>
-      <span class="badge-tag">v1.0 OSS</span>
     </a>
-    <div class="nav-links">
-      <a href="#how-it-works" class="nav-link">使い方</a>
-      <a href="#features" class="nav-link">機能特長</a>
-      <a href="#faq" class="nav-link">FAQ</a>
-      <a href="https://github.com/mkmk/chatwork-backup-tool" target="_blank" class="btn-outline">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-        <span>GitHub</span>
-      </a>
-    </div>
+    <ul class="nav-links">
+      <li><a href="#problem" class="nav-link">課題</a></li>
+      <li><a href="#features" class="nav-link">機能</a></li>
+      <li><a href="#steps" class="nav-link">使い方</a></li>
+      <li><a href="#faq" class="nav-link">FAQ</a></li>
+      <li>
+        <a href="https://github.com/mkmk/chatwork-backup-tool" target="_blank" rel="noopener" class="nav-github">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+          <span>GitHub</span>
+        </a>
+      </li>
+    </ul>
   </div>
 </header>
 
-<main>
-  <!-- Hero Section -->
-  <section class="hero">
-    <div class="container">
-      <div class="hero-pill">
-        <span class="dot"></span>
-        <span>アカウント解約・ダウングレード前のチャット消失対策</span>
-      </div>
-      <h1>
-        Chatworkの過去ログを<br>
-        <span class="gradient">1クリックで全件完全バックアップ</span>
-      </h1>
-      <p class="hero-desc">
-        最上位プラン（Enterprise）限定の公式エクスポートに頼らず、すべてのチャット履歴を index 1（最古の投稿）まで完全保存。<br>
-        アカウント削除後もPC上でいつでも検索・閲覧できる専用HTMLビューアとJSONを自動生成します。
-      </p>
+<!-- Hero Section (Centered Monumental, No Split Template) -->
+<section class="hero-section">
+  <div class="hero-glow"></div>
+  <div class="container hero-content">
+    <h1 class="hero-title">チャット履歴を、1クリックで手元へ。</h1>
+    <p class="hero-lead">
+      解約やプラン変更で失われる全ルームの過去ログを、オフライン閲覧HTMLと完全JSONで即座に保存します。
+    </p>
 
-      <!-- Bookmarklet CTA Box -->
-      <div class="cta-container">
-        <div class="drag-target-indicator">⭐ 1秒でかんたん導入</div>
-        <a href="javascript:%20javascript%3A%28async%20function%28%29%20%7B%20if%20%28window.__cw_backup_running%29%20%7B%20alert%28%22%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E5%87%A6%E7%90%86%E3%81%AF%E6%97%A2%E3%81%AB%E5%AE%9F%E8%A1%8C%E4%B8%AD%E3%81%A7%E3%81%99%E3%80%82%22%29%3B%20return%3B%20%7D%20window.__cw_backup_running%20%3D%20true%3B%20%20const%20token%20%3D%20window.ACCESS_TOKEN%3B%20const%20myid%20%3D%20window.MYID%20%7C%7C%20%28document.cookie.match%28/myid%3D%28%5Cd%2B%29/%29%20%7C%7C%20%5B%5D%29%5B1%5D%20%7C%7C%20%22%22%3B%20%20if%20%28%21token%29%20%7B%20alert%28%22Chatwork%E3%81%AE%E8%AA%8D%E8%A8%BC%E6%83%85%E5%A0%B1%20%28ACCESS_TOKEN%29%20%E3%81%8C%E5%8F%96%E5%BE%97%E3%81%A7%E3%81%8D%E3%81%BE%E3%81%9B%E3%82%93%E3%81%A7%E3%81%97%E3%81%9F%E3%80%82%5Cn%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3%E7%8A%B6%E6%85%8B%E3%82%92%E7%A2%BA%E8%AA%8D%E3%81%97%E3%80%81%E3%83%9A%E3%83%BC%E3%82%B8%E3%82%92%E3%83%AA%E3%83%AD%E3%83%BC%E3%83%89%E3%81%97%E3%81%A6%E5%86%8D%E5%BA%A6%E3%81%8A%E8%A9%A6%E3%81%97%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84%E3%80%82%22%29%3B%20window.__cw_backup_running%20%3D%20false%3B%20return%3B%20%7D%20%20const%20modalId%20%3D%20%27__cw_backup_modal%27%3B%20document.getElementById%28modalId%29%3F.remove%28%29%3B%20%20const%20modal%20%3D%20document.createElement%28%27div%27%29%3B%20modal.id%20%3D%20modalId%3B%20modal.style.cssText%20%3D%20%60%20position%3A%20fixed%3B%20top%3A%200%3B%20left%3A%200%3B%20width%3A%20100vw%3B%20height%3A%20100vh%3B%20background%3A%20rgba%280%2C%200%2C%200%2C%200.55%29%3B%20z-index%3A%20999999%3B%20display%3A%20flex%3B%20align-items%3A%20center%3B%20justify-content%3A%20center%3B%20font-family%3A%20-apple-system%2C%20BlinkMacSystemFont%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%20%60%3B%20%20modal.innerHTML%20%3D%20%60%20%3Cdiv%20style%3D%22background%3A%20%23fff%3B%20width%3A%20520px%3B%20border-radius%3A%2012px%3B%20box-shadow%3A%200%2010px%2030px%20rgba%280%2C0%2C0%2C0.3%29%3B%20overflow%3A%20hidden%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%22%3E%20%3Cdiv%20style%3D%22background%3A%20%2324292e%3B%20color%3A%20%23fff%3B%20padding%3A%2018px%2024px%3B%22%3E%20%3Ch3%20style%3D%22margin%3A%200%200%206px%200%3B%20font-size%3A%2017px%3B%20font-weight%3A%20600%3B%22%3EChatwork%20%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E5%B1%A5%E6%AD%B4%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/h3%3E%20%3Cp%20style%3D%22margin%3A%200%3B%20font-size%3A%2012px%3B%20opacity%3A%200.85%3B%22%3E%E5%85%A8%E3%83%AB%E3%83%BC%E3%83%A0%E3%81%AE%E9%81%8E%E5%8E%BB%E3%83%AD%E3%82%B0%E3%82%92%E6%9C%80%E5%8F%A4%20%28index%201%29%20%E3%81%BE%E3%81%A7%E5%AE%8C%E5%85%A8%E5%8F%96%E5%BE%97%E4%B8%AD...%3C/p%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22padding%3A%2024px%3B%22%3E%20%3Cdiv%20style%3D%22display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20font-size%3A%2013px%3B%20font-weight%3A%20500%3B%20margin-bottom%3A%208px%3B%22%3E%20%3Cspan%20id%3D%22__cw_status_title%22%3E%E6%BA%96%E5%82%99%E4%B8%AD...%3C/span%3E%20%3Cspan%20id%3D%22__cw_status_pct%22%3E0%25%3C/span%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22background%3A%20%23e9ecef%3B%20border-radius%3A%206px%3B%20height%3A%2010px%3B%20overflow%3A%20hidden%3B%20margin-bottom%3A%2016px%3B%22%3E%20%3Cdiv%20id%3D%22__cw_progress_bar%22%20style%3D%22background%3A%20%230366d6%3B%20width%3A%200%25%3B%20height%3A%20100%25%3B%20transition%3A%20width%200.2s%20ease%3B%22%3E%3C/div%3E%20%3C/div%3E%20%3Cdiv%20id%3D%22__cw_log%22%20style%3D%22background%3A%20%23f8f9fa%3B%20border%3A%201px%20solid%20%23e9ecef%3B%20border-radius%3A%206px%3B%20padding%3A%2012px%3B%20height%3A%20160px%3B%20overflow-y%3A%20auto%3B%20font-size%3A%2011.5px%3B%20line-height%3A%201.6%3B%20color%3A%20%23495057%3B%20font-family%3A%20monospace%3B%22%3E%3C/div%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22padding%3A%2014px%2024px%3B%20background%3A%20%23fafbfc%3B%20border-top%3A%201px%20solid%20%23eee%3B%20display%3A%20flex%3B%20justify-content%3A%20flex-end%3B%22%3E%20%3Cbutton%20id%3D%22__cw_btn_cancel%22%20style%3D%22padding%3A%208px%2016px%3B%20border%3A%201px%20solid%20%23ccc%3B%20background%3A%20%23fff%3B%20border-radius%3A%206px%3B%20font-size%3A%2013px%3B%20cursor%3A%20pointer%3B%22%3E%E4%B8%AD%E6%AD%A2%3C/button%3E%20%3C/div%3E%20%3C/div%3E%20%60%3B%20document.body.appendChild%28modal%29%3B%20%20const%20statusTitle%20%3D%20document.getElementById%28%27__cw_status_title%27%29%3B%20const%20statusPct%20%3D%20document.getElementById%28%27__cw_status_pct%27%29%3B%20const%20progressBar%20%3D%20document.getElementById%28%27__cw_progress_bar%27%29%3B%20const%20logEl%20%3D%20document.getElementById%28%27__cw_log%27%29%3B%20const%20cancelBtn%20%3D%20document.getElementById%28%27__cw_btn_cancel%27%29%3B%20%20let%20cancelled%20%3D%20false%3B%20cancelBtn.onclick%20%3D%20%28%29%20%3D%3E%20%7B%20cancelled%20%3D%20true%3B%20log%28%22%E2%9A%A0%EF%B8%8F%20%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E3%81%AB%E3%82%88%E3%82%8A%E4%B8%AD%E6%AD%A2%E3%83%AA%E3%82%AF%E3%82%A8%E3%82%B9%E3%83%88%E3%81%8C%E7%99%BA%E8%A1%8C%E3%81%95%E3%82%8C%E3%81%BE%E3%81%97%E3%81%9F%22%29%3B%20%7D%3B%20%20function%20log%28msg%29%20%7B%20const%20time%20%3D%20new%20Date%28%29.toLocaleTimeString%28%29%3B%20logEl.innerHTML%20%2B%3D%20%60%3Cdiv%3E%5B%24%7Btime%7D%5D%20%24%7Bmsg%7D%3C/div%3E%60%3B%20logEl.scrollTop%20%3D%20logEl.scrollHeight%3B%20%7D%20%20const%20sleep%20%3D%20ms%20%3D%3E%20new%20Promise%28r%20%3D%3E%20setTimeout%28r%2C%20ms%29%29%3B%20%20log%28%22%E3%83%AB%E3%83%BC%E3%83%A0%E4%B8%80%E8%A6%A7%E3%82%92%E3%82%B9%E3%82%AD%E3%83%A3%E3%83%B3%E4%B8%AD...%22%29%3B%20const%20roomMap%20%3D%20new%20Map%28%29%3B%20%20document.querySelectorAll%28%27%5Bdata-rid%5D%27%29.forEach%28el%20%3D%3E%20%7B%20const%20rid%20%3D%20el.getAttribute%28%27data-rid%27%29%3B%20const%20label%20%3D%20el.getAttribute%28%27aria-label%27%29%20%7C%7C%20el.innerText%20%7C%7C%20%27%27%3B%20const%20cleanName%20%3D%20label.replace%28/%5Cs%2B/g%2C%20%27%20%27%29.trim%28%29.slice%280%2C%2050%29%3B%20if%20%28rid%20%26%26%20%21roomMap.has%28rid%29%20%26%26%20cleanName%29%20%7B%20roomMap.set%28rid%2C%20cleanName%29%3B%20%7D%20%7D%29%3B%20%20const%20targetRooms%20%3D%20Array.from%28roomMap.entries%28%29%29.map%28%28%5Brid%2C%20name%5D%29%20%3D%3E%20%28%7B%20rid%2C%20name%20%7D%29%29%3B%20log%28%60%E5%90%88%E8%A8%88%20%24%7BtargetRooms.length%7D%20%E4%BB%B6%E3%81%AE%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%83%AB%E3%83%BC%E3%83%A0%E3%82%92%E6%A4%9C%E5%87%BA%E3%81%97%E3%81%BE%E3%81%97%E3%81%9F%60%29%3B%20%20const%20results%20%3D%20%7B%7D%3B%20const%20totalRooms%20%3D%20targetRooms.length%3B%20%20for%20%28let%20idx%20%3D%200%3B%20idx%20%3C%20totalRooms%3B%20idx%2B%2B%29%20%7B%20if%20%28cancelled%29%20break%3B%20const%20room%20%3D%20targetRooms%5Bidx%5D%3B%20const%20pct%20%3D%20Math.round%28%28%28idx%29%20/%20totalRooms%29%20%2A%20100%29%3B%20statusTitle.innerText%20%3D%20%60%5B%24%7Bidx%20%2B%201%7D/%24%7BtotalRooms%7D%5D%20%24%7Broom.name%7D%60%3B%20statusPct.innerText%20%3D%20%60%24%7Bpct%7D%25%60%3B%20progressBar.style.width%20%3D%20%60%24%7Bpct%7D%25%60%3B%20%20log%28%60%5Cn%E2%96%B6%20%5B%24%7Bidx%20%2B%201%7D/%24%7BtotalRooms%7D%5D%20%E3%80%8C%24%7Broom.name%7D%E3%80%8D%28RID%3A%20%24%7Broom.rid%7D%29%20%E3%82%92%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%81%BF%E4%B8%AD...%60%29%3B%20%20location.hash%20%3D%20%60%23%21rid%24%7Broom.rid%7D%60%3B%20await%20sleep%281500%29%3B%20%20const%20messageMap%20%3D%20new%20Map%28%29%3B%20let%20earliestMid%20%3D%20null%3B%20%20document.querySelectorAll%28%27div%5Bdata-mid%5D%27%29.forEach%28el%20%3D%3E%20%7B%20const%20mid%20%3D%20el.getAttribute%28%27data-mid%27%29%3B%20const%20index%20%3D%20parseInt%28el.getAttribute%28%27data-index%27%29%2C%2010%29%3B%20const%20nameEl%20%3D%20el.querySelector%28%27._speakerName%2C%20%5Bdata-aid%5D%2C%20.roomChat_header%27%29%3B%20const%20timeEl%20%3D%20el.querySelector%28%27time%2C%20%5Bdata-tm%5D%27%29%3B%20const%20bodyEl%20%3D%20el.querySelector%28%27pre%2C%20._messageContent%2C%20.chatTimeLineMessage%27%29%3B%20const%20files%20%3D%20%5B%5D%3B%20el.querySelectorAll%28%27a%5Bhref%2A%3D%22download_file.php%22%5D%27%29.forEach%28a%20%3D%3E%20%7B%20files.push%28%7B%20name%3A%20a.textContent.trim%28%29%2C%20href%3A%20a.href%20%7D%29%3B%20%7D%29%3B%20%20if%20%28mid%29%20%7B%20messageMap.set%28mid%2C%20%7B%20id%3A%20mid%2C%20index%3A%20index%2C%20sender%3A%20nameEl%20%3F%20nameEl.textContent.trim%28%29%20%3A%20%27%27%2C%20time%3A%20timeEl%20%3F%20%28timeEl.getAttribute%28%27datetime%27%29%20%7C%7C%20timeEl.textContent.trim%28%29%29%20%3A%20%27%27%2C%20body%3A%20bodyEl%20%3F%20bodyEl.innerText%20%3A%20el.innerText%2C%20files%3A%20files%20%7D%29%3B%20%7D%20%7D%29%3B%20%20const%20firstMsgEl%20%3D%20document.querySelector%28%27div%5Bdata-mid%5D%5Bdata-index%5D%27%29%3B%20if%20%28firstMsgEl%29%20earliestMid%20%3D%20firstMsgEl.getAttribute%28%27data-mid%27%29%3B%20%20while%20%28earliestMid%20%26%26%20%21cancelled%29%20%7B%20const%20url%20%3D%20%60./gateway/load_old_chat.php%3Fmyid%3D%24%7Bmyid%7D%26_v%3D1.80a%26_av%3D5%26ln%3Dja%26room_id%3D%24%7Broom.rid%7D%26first_chat_id%3D%24%7BearliestMid%7D%26_t%3D%24%7Btoken%7D%60%3B%20let%20data%3B%20try%20%7B%20const%20res%20%3D%20await%20fetch%28url%29%3B%20data%20%3D%20await%20res.json%28%29%3B%20%7D%20catch%20%28e%29%20%7B%20await%20sleep%28500%29%3B%20continue%3B%20%7D%20%20const%20chatList%20%3D%20data%3F.result%3F.chat_list%20%7C%7C%20%5B%5D%3B%20if%20%28chatList.length%20%3D%3D%3D%200%29%20break%3B%20%20for%20%28const%20m%20of%20chatList%29%20%7B%20if%20%28%21messageMap.has%28m.id%29%29%20%7B%20const%20dtStr%20%3D%20m.tm%20%3F%20new%20Date%28m.tm%20%2A%201000%29.toLocaleString%28%27ja-JP%27%29%20%3A%20%27%27%3B%20messageMap.set%28m.id%2C%20%7B%20id%3A%20m.id%2C%20index%3A%20m.index%2C%20aid%3A%20m.aid%2C%20time%3A%20dtStr%2C%20body%3A%20m.msg%20%7C%7C%20%27%27%2C%20raw%3A%20m%20%7D%29%3B%20%7D%20%7D%20%20const%20oldest%20%3D%20chatList%5BchatList.length%20-%201%5D%3B%20if%20%28oldest.index%20%3C%3D%201%29%20break%3B%20if%20%28earliestMid%20%3D%3D%3D%20oldest.id%29%20break%3B%20earliestMid%20%3D%20oldest.id%3B%20await%20sleep%28150%29%3B%20%7D%20%20const%20sortedMessages%20%3D%20Array.from%28messageMap.values%28%29%29.sort%28%28a%2C%20b%29%20%3D%3E%20%28a.index%20%7C%7C%200%29%20-%20%28b.index%20%7C%7C%200%29%29%3B%20log%28%60%20%20%E2%9C%93%20%E5%AE%8C%E4%BA%86%3A%20%24%7BsortedMessages.length%7D%20%E4%BB%B6%20%28%E6%9C%80%E5%8F%A4%20index%3A%20%24%7BsortedMessages%5B0%5D%3F.index%20%7C%7C%20%27-%27%7D%29%60%29%3B%20%20results%5Broom.rid%5D%20%3D%20%7B%20rid%3A%20room.rid%2C%20name%3A%20room.name%2C%20total_count%3A%20sortedMessages.length%2C%20first_index%3A%20sortedMessages%5B0%5D%3F.index%2C%20last_index%3A%20sortedMessages%5BsortedMessages.length%20-%201%5D%3F.index%2C%20messages%3A%20sortedMessages%20%7D%3B%20%7D%20%20progressBar.style.width%20%3D%20%27100%25%27%3B%20statusPct.innerText%20%3D%20%27100%25%27%3B%20statusTitle.innerText%20%3D%20%27%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E6%BA%96%E5%82%99%E4%B8%AD...%27%3B%20log%28%22%5Cn%F0%9F%92%BE%20%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%82%92%E7%94%9F%E6%88%90%E3%81%97%E3%81%A6%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E3%81%97%E3%81%BE%E3%81%99...%22%29%3B%20%20const%20dateStr%20%3D%20new%20Date%28%29.toISOString%28%29.slice%280%2C%2010%29%3B%20%20const%20blobJson%20%3D%20new%20Blob%28%5BJSON.stringify%28results%2C%20null%2C%202%29%5D%2C%20%7B%20type%3A%20%27application/json%27%20%7D%29%3B%20const%20aJson%20%3D%20document.createElement%28%27a%27%29%3B%20aJson.href%20%3D%20URL.createObjectURL%28blobJson%29%3B%20aJson.download%20%3D%20%60chatwork_backup_%24%7BdateStr%7D.json%60%3B%20aJson.click%28%29%3B%20%20const%20totalMsgs%20%3D%20Object.values%28results%29.reduce%28%28acc%2C%20r%29%20%3D%3E%20acc%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29%2C%200%29%3B%20const%20htmlTemplate%20%3D%20%60%3C%21DOCTYPE%20html%3E%20%3Chtml%20lang%3D%22ja%22%3E%20%3Chead%3E%20%3Cmeta%20charset%3D%22utf-8%22%3E%20%3Ctitle%3EChatwork%20%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E5%B1%A5%E6%AD%B4%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/title%3E%20%3Cstyle%3E%20%2A%20%7B%20box-sizing%3A%20border-box%3B%20%7D%20body%20%7B%20font-family%3A%20-apple-system%2C%20BlinkMacSystemFont%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%20margin%3A%200%3B%20display%3A%20flex%3B%20height%3A%20100vh%3B%20background%3A%20%23f5f6f8%3B%20color%3A%20%23333%3B%20%7D%20%23sidebar%20%7B%20width%3A%20340px%3B%20border-right%3A%201px%20solid%20%23ddd%3B%20background%3A%20%23fff%3B%20overflow-y%3A%20auto%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20%7D%20%23sidebar-header%20%7B%20padding%3A%2016px%3B%20border-bottom%3A%201px%20solid%20%23eee%3B%20background%3A%20%2324292e%3B%20color%3A%20%23fff%3B%20%7D%20%23sidebar-header%20h2%20%7B%20margin%3A%200%200%206px%200%3B%20font-size%3A%2016px%3B%20%7D%20%23sidebar-header%20p%20%7B%20margin%3A%200%3B%20font-size%3A%2012px%3B%20opacity%3A%200.8%3B%20%7D%20%23search%20%7B%20padding%3A%2012px%2016px%3B%20border%3A%20none%3B%20border-bottom%3A%201px%20solid%20%23eee%3B%20width%3A%20100%25%3B%20font-size%3A%2013px%3B%20outline%3A%20none%3B%20%7D%20%23room-list%20%7B%20list-style%3A%20none%3B%20padding%3A%200%3B%20margin%3A%200%3B%20overflow-y%3A%20auto%3B%20flex%3A%201%3B%20%7D%20.room-item%20%7B%20padding%3A%2012px%2016px%3B%20border-bottom%3A%201px%20solid%20%23f0f0f0%3B%20cursor%3A%20pointer%3B%20display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20align-items%3A%20center%3B%20%7D%20.room-item%3Ahover%20%7B%20background%3A%20%23f4f8fc%3B%20%7D%20.room-item.active%20%7B%20background%3A%20%23e8f2fc%3B%20font-weight%3A%20bold%3B%20border-left%3A%204px%20solid%20%230066cc%3B%20%7D%20.room-name%20%7B%20font-size%3A%2013px%3B%20color%3A%20%23333%3B%20overflow%3A%20hidden%3B%20text-overflow%3A%20ellipsis%3B%20white-space%3A%20nowrap%3B%20max-width%3A%20210px%3B%20%7D%20.badge%20%7B%20background%3A%20%23e9ecef%3B%20color%3A%20%23495057%3B%20font-size%3A%2011px%3B%20padding%3A%202px%207px%3B%20border-radius%3A%2012px%3B%20%7D%20%23content%20%7B%20flex%3A%201%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20background%3A%20%23fdfdfd%3B%20%7D%20%23content-header%20%7B%20padding%3A%2016px%2024px%3B%20background%3A%20%23fff%3B%20border-bottom%3A%201px%20solid%20%23e1e4e8%3B%20%7D%20%23content-header%20h1%20%7B%20margin%3A%200%3B%20font-size%3A%2017px%3B%20%7D%20%23messages%20%7B%20flex%3A%201%3B%20overflow-y%3A%20auto%3B%20padding%3A%2020px%2024px%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20gap%3A%2010px%3B%20%7D%20.message%20%7B%20background%3A%20%23fff%3B%20border%3A%201px%20solid%20%23e1e4e8%3B%20border-radius%3A%206px%3B%20padding%3A%2012px%2016px%3B%20max-width%3A%20900px%3B%20%7D%20.msg-meta%20%7B%20font-size%3A%2012px%3B%20color%3A%20%236a737d%3B%20margin-bottom%3A%206px%3B%20display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20%7D%20.msg-sender%20%7B%20font-weight%3A%20600%3B%20color%3A%20%2324292e%3B%20%7D%20.msg-body%20%7B%20font-size%3A%2013.5px%3B%20line-height%3A%201.6%3B%20white-space%3A%20pre-wrap%3B%20word-break%3A%20break-word%3B%20%7D%20.msg-files%20%7B%20margin-top%3A%208px%3B%20padding-top%3A%208px%3B%20border-top%3A%201px%20dashed%20%23e1e4e8%3B%20font-size%3A%2012px%3B%20%7D%20.file-link%20%7B%20color%3A%20%230366d6%3B%20text-decoration%3A%20none%3B%20%7D%20%3C/style%3E%20%3C/head%3E%20%3Cbody%3E%20%3Cdiv%20id%3D%22sidebar%22%3E%20%3Cdiv%20id%3D%22sidebar-header%22%3E%20%3Ch2%3EChatwork%20%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/h2%3E%20%3Cp%3E%E5%85%A8%20%24%7BObject.keys%28results%29.length%7D%20%E3%83%AB%E3%83%BC%E3%83%A0%20%28%24%7BtotalMsgs.toLocaleString%28%29%7D%20%E4%BB%B6%29%3C/p%3E%20%3C/div%3E%20%3Cinput%20type%3D%22text%22%20id%3D%22search%22%20placeholder%3D%22%E3%83%AB%E3%83%BC%E3%83%A0%E5%90%8D%E3%82%92%E6%A4%9C%E7%B4%A2...%22%3E%20%3Cul%20id%3D%22room-list%22%3E%3C/ul%3E%20%3C/div%3E%20%3Cdiv%20id%3D%22content%22%3E%20%3Cdiv%20id%3D%22content-header%22%3E%3Ch1%20id%3D%22active-title%22%3E%E3%83%AB%E3%83%BC%E3%83%A0%E3%82%92%E9%81%B8%E6%8A%9E%E3%81%97%E3%81%A6%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84%3C/h1%3E%3C/div%3E%20%3Cdiv%20id%3D%22messages%22%3E%3C/div%3E%20%3C/div%3E%20%3Cscript%3E%20const%20data%20%3D%20%60%20%2B%20JSON.stringify%28results%29%20%2B%20%60%3B%20const%20roomListEl%20%3D%20document.getElementById%28%27room-list%27%29%3B%20const%20messagesEl%20%3D%20document.getElementById%28%27messages%27%29%3B%20const%20activeTitleEl%20%3D%20document.getElementById%28%27active-title%27%29%3B%20const%20rids%20%3D%20Object.keys%28data%29.sort%28%28a%2Cb%29%20%3D%3E%20%28data%5Bb%5D.messages%3F.length%20%7C%7C%200%29%20-%20%28data%5Ba%5D.messages%3F.length%20%7C%7C%200%29%29%3B%20%20function%20renderRooms%28filter%20%3D%20%22%22%29%20%7B%20roomListEl.innerHTML%20%3D%20%22%22%3B%20rids.forEach%28rid%20%3D%3E%20%7B%20const%20r%20%3D%20data%5Brid%5D%3B%20if%20%28filter%20%26%26%20%21r.name.toLowerCase%28%29.includes%28filter.toLowerCase%28%29%29%29%20return%3B%20const%20li%20%3D%20document.createElement%28%27li%27%29%3B%20li.className%20%3D%20%27room-item%27%3B%20li.innerHTML%20%3D%20%27%3Cspan%20class%3D%22room-name%22%3E%27%20%2B%20escapeHtml%28r.name%20%7C%7C%20%27%E7%84%A1%E9%A1%8C%27%29%20%2B%20%27%3C/span%3E%3Cspan%20class%3D%22badge%22%3E%27%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29.toLocaleString%28%29%20%2B%20%27%3C/span%3E%27%3B%20li.onclick%20%3D%20%28%29%20%3D%3E%20selectRoom%28rid%2C%20li%29%3B%20roomListEl.appendChild%28li%29%3B%20%7D%29%3B%20%7D%20%20function%20selectRoom%28rid%2C%20el%29%20%7B%20document.querySelectorAll%28%27.room-item%27%29.forEach%28i%20%3D%3E%20i.classList.remove%28%27active%27%29%29%3B%20if%20%28el%29%20el.classList.add%28%27active%27%29%3B%20const%20r%20%3D%20data%5Brid%5D%3B%20activeTitleEl.innerHTML%20%3D%20escapeHtml%28r.name%20%7C%7C%20%27%E7%84%A1%E9%A1%8C%27%29%20%2B%20%27%20%3Cspan%20style%3D%22font-size%3A12px%3Bcolor%3A%23888%3B%22%3E%28RID%3A%20%27%20%2B%20rid%20%2B%20%27%20/%20%27%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29.toLocaleString%28%29%20%2B%20%27%20%E4%BB%B6%29%3C/span%3E%27%3B%20messagesEl.innerHTML%20%3D%20%22%22%3B%20%28r.messages%20%7C%7C%20%5B%5D%29.forEach%28m%20%3D%3E%20%7B%20const%20div%20%3D%20document.createElement%28%27div%27%29%3B%20div.className%20%3D%20%27message%27%3B%20let%20filesHtml%20%3D%20%27%27%3B%20if%20%28m.files%20%26%26%20m.files.length%29%20%7B%20filesHtml%20%3D%20%27%3Cdiv%20class%3D%22msg-files%22%3E%3Cstrong%3E%E6%B7%BB%E4%BB%98%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%3A%3C/strong%3E%20%27%20%2B%20m.files.map%28f%20%3D%3E%20%27%3Ca%20class%3D%22file-link%22%20href%3D%22%27%20%2B%20%28f.href%20%7C%7C%20%27%23%27%29%20%2B%20%27%22%20target%3D%22_blank%22%3E%27%20%2B%20escapeHtml%28f.name%20%7C%7C%20%27%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%27%29%20%2B%20%27%3C/a%3E%27%29.join%28%27%2C%20%27%29%20%2B%20%27%3C/div%3E%27%3B%20%7D%20div.innerHTML%20%3D%20%27%3Cdiv%20class%3D%22msg-meta%22%3E%3Cspan%20class%3D%22msg-sender%22%3E%27%20%2B%20escapeHtml%28m.sender%20%7C%7C%20%28%27User%20%27%20%2B%20%28m.aid%20%7C%7C%20%27%27%29%29%29%20%2B%20%27%3C/span%3E%3Cspan%3E%27%20%2B%20escapeHtml%28m.time%20%7C%7C%20%27%27%29%20%2B%20%27%20%28idx%3A%20%27%20%2B%20%28m.index%20%7C%7C%20%27%27%29%20%2B%20%27%29%3C/span%3E%3C/div%3E%3Cdiv%20class%3D%22msg-body%22%3E%27%20%2B%20escapeHtml%28m.body%20%7C%7C%20%27%27%29%20%2B%20%27%3C/div%3E%27%20%2B%20filesHtml%3B%20messagesEl.appendChild%28div%29%3B%20%7D%29%3B%20messagesEl.scrollTop%20%3D%200%3B%20%7D%20%20function%20escapeHtml%28str%29%20%7B%20return%20%28str%20%7C%7C%20%27%27%29.replace%28/%26/g%2C%20%27%26amp%3B%27%29.replace%28/%3C/g%2C%20%27%26lt%3B%27%29.replace%28/%3E/g%2C%20%27%26gt%3B%27%29.replace%28/%22/g%2C%20%27%26quot%3B%27%29%3B%20%7D%20document.getElementById%28%27search%27%29.addEventListener%28%27input%27%2C%20e%20%3D%3E%20renderRooms%28e.target.value%29%29%3B%20renderRooms%28%29%3B%20if%20%28rids.length%29%20selectRoom%28rids%5B0%5D%2C%20roomListEl.firstChild%29%3B%20%3C%5C/script%3E%20%3C/body%3E%20%3C/html%3E%60%3B%20%20const%20blobHtml%20%3D%20new%20Blob%28%5BhtmlTemplate%5D%2C%20%7B%20type%3A%20%27text/html%27%20%7D%29%3B%20const%20aHtml%20%3D%20document.createElement%28%27a%27%29%3B%20aHtml.href%20%3D%20URL.createObjectURL%28blobHtml%29%3B%20aHtml.download%20%3D%20%60chatwork_viewer_%24%7BdateStr%7D.html%60%3B%20aHtml.click%28%29%3B%20%20statusTitle.innerText%20%3D%20%27%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E5%AE%8C%E4%BA%86%EF%BC%81%27%3B%20log%28%22%F0%9F%8E%89%20%E5%AE%8C%E4%BA%86%EF%BC%81JSON%E3%81%A8%E3%82%AA%E3%83%95%E3%83%A9%E3%82%A4%E3%83%B3HTML%E3%83%93%E3%83%A5%E3%83%BC%E3%82%A2%E3%81%8C%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E3%81%95%E3%82%8C%E3%81%BE%E3%81%97%E3%81%9F%E3%80%82%22%29%3B%20cancelBtn.innerText%20%3D%20%27%E9%96%89%E3%81%98%E3%82%8B%27%3B%20cancelBtn.onclick%20%3D%20%28%29%20%3D%3E%20modal.remove%28%29%3B%20window.__cw_backup_running%20%3D%20false%3B%20%7D%29%28%29%3B%20" class="bookmarklet-action" onclick="alert('このボタンをブラウザの「ブックマークバー」にドラッグ＆ドロップして登録してください！'); return false;">
-          <span>📦 Chatworkバックアップ</span>
-        </a>
-        <div class="drag-instruction">
-          <span>👆</span> <strong>上のボタンをブラウザの「ブックマークバー」にドラッグ＆ドロップするだけ！</strong>
-        </div>
-        <div class="code-fallback">
-          <span>ブックマークバーが表示されていない場合:</span>
-          <button class="copy-btn" id="btn-copy">コードをコピーして手動登録</button>
-        </div>
-      </div>
-
-      <!-- Trust Strip -->
-      <div class="trust-strip">
-        <div class="trust-item">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-          <span>完全無料・登録不要</span>
-        </div>
-        <div class="trust-item">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-          <span>100% ローカル実行（外部送信なし）</span>
-        </div>
-        <div class="trust-item">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-          <span>オープンソース（MIT License）</span>
-        </div>
+    <!-- Tactile Bookmarklet Action -->
+    <div class="action-stage">
+      <a href="javascript:%20javascript%3A%28async%20function%28%29%20%7B%20if%20%28window.__cw_backup_running%29%20%7B%20alert%28%22%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E5%87%A6%E7%90%86%E3%81%AF%E6%97%A2%E3%81%AB%E5%AE%9F%E8%A1%8C%E4%B8%AD%E3%81%A7%E3%81%99%E3%80%82%22%29%3B%20return%3B%20%7D%20window.__cw_backup_running%20%3D%20true%3B%20%20const%20token%20%3D%20window.ACCESS_TOKEN%3B%20const%20myid%20%3D%20window.MYID%20%7C%7C%20%28document.cookie.match%28/myid%3D%28%5Cd%2B%29/%29%20%7C%7C%20%5B%5D%29%5B1%5D%20%7C%7C%20%22%22%3B%20%20if%20%28%21token%29%20%7B%20alert%28%22Chatwork%E3%81%AE%E8%AA%8D%E8%A8%BC%E6%83%85%E5%A0%B1%20%28ACCESS_TOKEN%29%20%E3%81%8C%E5%8F%96%E5%BE%97%E3%81%A7%E3%81%8D%E3%81%BE%E3%81%9B%E3%82%93%E3%81%A7%E3%81%97%E3%81%9F%E3%80%82%5Cn%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3%E7%8A%B6%E6%85%8B%E3%82%92%E7%A2%BA%E8%AA%8D%E3%81%97%E3%80%81%E3%83%9A%E3%83%BC%E3%82%B8%E3%82%92%E3%83%AA%E3%83%AD%E3%83%BC%E3%83%89%E3%81%97%E3%81%A6%E5%86%8D%E5%BA%A6%E3%81%8A%E8%A9%A6%E3%81%97%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84%E3%80%82%22%29%3B%20window.__cw_backup_running%20%3D%20false%3B%20return%3B%20%7D%20%20const%20modalId%20%3D%20%27__cw_backup_modal%27%3B%20document.getElementById%28modalId%29%3F.remove%28%29%3B%20%20const%20modal%20%3D%20document.createElement%28%27div%27%29%3B%20modal.id%20%3D%20modalId%3B%20modal.style.cssText%20%3D%20%60%20position%3A%20fixed%3B%20top%3A%200%3B%20left%3A%200%3B%20width%3A%20100vw%3B%20height%3A%20100vh%3B%20background%3A%20rgba%280%2C%200%2C%200%2C%200.55%29%3B%20z-index%3A%20999999%3B%20display%3A%20flex%3B%20align-items%3A%20center%3B%20justify-content%3A%20center%3B%20font-family%3A%20-apple-system%2C%20BlinkMacSystemFont%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%20%60%3B%20%20modal.innerHTML%20%3D%20%60%20%3Cdiv%20style%3D%22background%3A%20%23fff%3B%20width%3A%20520px%3B%20border-radius%3A%2012px%3B%20box-shadow%3A%200%2010px%2030px%20rgba%280%2C0%2C0%2C0.3%29%3B%20overflow%3A%20hidden%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%22%3E%20%3Cdiv%20style%3D%22background%3A%20%2324292e%3B%20color%3A%20%23fff%3B%20padding%3A%2018px%2024px%3B%22%3E%20%3Ch3%20style%3D%22margin%3A%200%200%206px%200%3B%20font-size%3A%2017px%3B%20font-weight%3A%20600%3B%22%3EChatwork%20%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E5%B1%A5%E6%AD%B4%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/h3%3E%20%3Cp%20style%3D%22margin%3A%200%3B%20font-size%3A%2012px%3B%20opacity%3A%200.85%3B%22%3E%E5%85%A8%E3%83%AB%E3%83%BC%E3%83%A0%E3%81%AE%E9%81%8E%E5%8E%BB%E3%83%AD%E3%82%B0%E3%82%92%E6%9C%80%E5%8F%A4%20%28index%201%29%20%E3%81%BE%E3%81%A7%E5%AE%8C%E5%85%A8%E5%8F%96%E5%BE%97%E4%B8%AD...%3C/p%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22padding%3A%2024px%3B%22%3E%20%3Cdiv%20style%3D%22display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20font-size%3A%2013px%3B%20font-weight%3A%20500%3B%20margin-bottom%3A%208px%3B%22%3E%20%3Cspan%20id%3D%22__cw_status_title%22%3E%E6%BA%96%E5%82%99%E4%B8%AD...%3C/span%3E%20%3Cspan%20id%3D%22__cw_status_pct%22%3E0%25%3C/span%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22background%3A%20%23e9ecef%3B%20border-radius%3A%206px%3B%20height%3A%2010px%3B%20overflow%3A%20hidden%3B%20margin-bottom%3A%2016px%3B%22%3E%20%3Cdiv%20id%3D%22__cw_progress_bar%22%20style%3D%22background%3A%20%230366d6%3B%20width%3A%200%25%3B%20height%3A%20100%25%3B%20transition%3A%20width%200.2s%20ease%3B%22%3E%3C/div%3E%20%3C/div%3E%20%3Cdiv%20id%3D%22__cw_log%22%20style%3D%22background%3A%20%23f8f9fa%3B%20border%3A%201px%20solid%20%23e9ecef%3B%20border-radius%3A%206px%3B%20padding%3A%2012px%3B%20height%3A%20160px%3B%20overflow-y%3A%20auto%3B%20font-size%3A%2011.5px%3B%20line-height%3A%201.6%3B%20color%3A%20%23495057%3B%20font-family%3A%20monospace%3B%22%3E%3C/div%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22padding%3A%2014px%2024px%3B%20background%3A%20%23fafbfc%3B%20border-top%3A%201px%20solid%20%23eee%3B%20display%3A%20flex%3B%20justify-content%3A%20flex-end%3B%22%3E%20%3Cbutton%20id%3D%22__cw_btn_cancel%22%20style%3D%22padding%3A%208px%2016px%3B%20border%3A%201px%20solid%20%23ccc%3B%20background%3A%20%23fff%3B%20border-radius%3A%206px%3B%20font-size%3A%2013px%3B%20cursor%3A%20pointer%3B%22%3E%E4%B8%AD%E6%AD%A2%3C/button%3E%20%3C/div%3E%20%3C/div%3E%20%60%3B%20document.body.appendChild%28modal%29%3B%20%20const%20statusTitle%20%3D%20document.getElementById%28%27__cw_status_title%27%29%3B%20const%20statusPct%20%3D%20document.getElementById%28%27__cw_status_pct%27%29%3B%20const%20progressBar%20%3D%20document.getElementById%28%27__cw_progress_bar%27%29%3B%20const%20logEl%20%3D%20document.getElementById%28%27__cw_log%27%29%3B%20const%20cancelBtn%20%3D%20document.getElementById%28%27__cw_btn_cancel%27%29%3B%20%20let%20cancelled%20%3D%20false%3B%20cancelBtn.onclick%20%3D%20%28%29%20%3D%3E%20%7B%20cancelled%20%3D%20true%3B%20log%28%22%E2%9A%A0%EF%B8%8F%20%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E3%81%AB%E3%82%88%E3%82%8A%E4%B8%AD%E6%AD%A2%E3%83%AA%E3%82%AF%E3%82%A8%E3%82%B9%E3%83%88%E3%81%8C%E7%99%BA%E8%A1%8C%E3%81%95%E3%82%8C%E3%81%BE%E3%81%97%E3%81%9F%22%29%3B%20%7D%3B%20%20function%20log%28msg%29%20%7B%20const%20time%20%3D%20new%20Date%28%29.toLocaleTimeString%28%29%3B%20logEl.innerHTML%20%2B%3D%20%60%3Cdiv%3E%5B%24%7Btime%7D%5D%20%24%7Bmsg%7D%3C/div%3E%60%3B%20logEl.scrollTop%20%3D%20logEl.scrollHeight%3B%20%7D%20%20const%20sleep%20%3D%20ms%20%3D%3E%20new%20Promise%28r%20%3D%3E%20setTimeout%28r%2C%20ms%29%29%3B%20%20log%28%22%E3%83%AB%E3%83%BC%E3%83%A0%E4%B8%80%E8%A6%A7%E3%82%92%E3%82%B9%E3%82%AD%E3%83%A3%E3%83%B3%E4%B8%AD...%22%29%3B%20const%20roomMap%20%3D%20new%20Map%28%29%3B%20%20document.querySelectorAll%28%27%5Bdata-rid%5D%27%29.forEach%28el%20%3D%3E%20%7B%20const%20rid%20%3D%20el.getAttribute%28%27data-rid%27%29%3B%20const%20label%20%3D%20el.getAttribute%28%27aria-label%27%29%20%7C%7C%20el.innerText%20%7C%7C%20%27%27%3B%20const%20cleanName%20%3D%20label.replace%28/%5Cs%2B/g%2C%20%27%20%27%29.trim%28%29.slice%280%2C%2050%29%3B%20if%20%28rid%20%26%26%20%21roomMap.has%28rid%29%20%26%26%20cleanName%29%20%7B%20roomMap.set%28rid%2C%20cleanName%29%3B%20%7D%20%7D%29%3B%20%20const%20targetRooms%20%3D%20Array.from%28roomMap.entries%28%29%29.map%28%28%5Brid%2C%20name%5D%29%20%3D%3E%20%28%7B%20rid%2C%20name%20%7D%29%29%3B%20log%28%60%E5%90%88%E8%A8%88%20%24%7BtargetRooms.length%7D%20%E4%BB%B6%E3%81%AE%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%83%AB%E3%83%BC%E3%83%A0%E3%82%92%E6%A4%9C%E5%87%BA%E3%81%97%E3%81%BE%E3%81%97%E3%81%9F%60%29%3B%20%20const%20results%20%3D%20%7B%7D%3B%20const%20totalRooms%20%3D%20targetRooms.length%3B%20%20for%20%28let%20idx%20%3D%200%3B%20idx%20%3C%20totalRooms%3B%20idx%2B%2B%29%20%7B%20if%20%28cancelled%29%20break%3B%20const%20room%20%3D%20targetRooms%5Bidx%5D%3B%20const%20pct%20%3D%20Math.round%28%28%28idx%29%20/%20totalRooms%29%20%2A%20100%29%3B%20statusTitle.innerText%20%3D%20%60%5B%24%7Bidx%20%2B%201%7D/%24%7BtotalRooms%7D%5D%20%24%7Broom.name%7D%60%3B%20statusPct.innerText%20%3D%20%60%24%7Bpct%7D%25%60%3B%20progressBar.style.width%20%3D%20%60%24%7Bpct%7D%25%60%3B%20%20log%28%60%5Cn%E2%96%B6%20%5B%24%7Bidx%20%2B%201%7D/%24%7BtotalRooms%7D%5D%20%E3%80%8C%24%7Broom.name%7D%E3%80%8D%28RID%3A%20%24%7Broom.rid%7D%29%20%E3%82%92%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%81%BF%E4%B8%AD...%60%29%3B%20%20location.hash%20%3D%20%60%23%21rid%24%7Broom.rid%7D%60%3B%20await%20sleep%281500%29%3B%20%20const%20messageMap%20%3D%20new%20Map%28%29%3B%20let%20earliestMid%20%3D%20null%3B%20%20document.querySelectorAll%28%27div%5Bdata-mid%5D%27%29.forEach%28el%20%3D%3E%20%7B%20const%20mid%20%3D%20el.getAttribute%28%27data-mid%27%29%3B%20const%20index%20%3D%20parseInt%28el.getAttribute%28%27data-index%27%29%2C%2010%29%3B%20const%20nameEl%20%3D%20el.querySelector%28%27._speakerName%2C%20%5Bdata-aid%5D%2C%20.roomChat_header%27%29%3B%20const%20timeEl%20%3D%20el.querySelector%28%27time%2C%20%5Bdata-tm%5D%27%29%3B%20const%20bodyEl%20%3D%20el.querySelector%28%27pre%2C%20._messageContent%2C%20.chatTimeLineMessage%27%29%3B%20const%20files%20%3D%20%5B%5D%3B%20el.querySelectorAll%28%27a%5Bhref%2A%3D%22download_file.php%22%5D%27%29.forEach%28a%20%3D%3E%20%7B%20files.push%28%7B%20name%3A%20a.textContent.trim%28%29%2C%20href%3A%20a.href%20%7D%29%3B%20%7D%29%3B%20%20if%20%28mid%29%20%7B%20messageMap.set%28mid%2C%20%7B%20id%3A%20mid%2C%20index%3A%20index%2C%20sender%3A%20nameEl%20%3F%20nameEl.textContent.trim%28%29%20%3A%20%27%27%2C%20time%3A%20timeEl%20%3F%20%28timeEl.getAttribute%28%27datetime%27%29%20%7C%7C%20timeEl.textContent.trim%28%29%29%20%3A%20%27%27%2C%20body%3A%20bodyEl%20%3F%20bodyEl.innerText%20%3A%20el.innerText%2C%20files%3A%20files%20%7D%29%3B%20%7D%20%7D%29%3B%20%20const%20firstMsgEl%20%3D%20document.querySelector%28%27div%5Bdata-mid%5D%5Bdata-index%5D%27%29%3B%20if%20%28firstMsgEl%29%20earliestMid%20%3D%20firstMsgEl.getAttribute%28%27data-mid%27%29%3B%20%20while%20%28earliestMid%20%26%26%20%21cancelled%29%20%7B%20const%20url%20%3D%20%60./gateway/load_old_chat.php%3Fmyid%3D%24%7Bmyid%7D%26_v%3D1.80a%26_av%3D5%26ln%3Dja%26room_id%3D%24%7Broom.rid%7D%26first_chat_id%3D%24%7BearliestMid%7D%26_t%3D%24%7Btoken%7D%60%3B%20let%20data%3B%20try%20%7B%20const%20res%20%3D%20await%20fetch%28url%29%3B%20data%20%3D%20await%20res.json%28%29%3B%20%7D%20catch%20%28e%29%20%7B%20await%20sleep%28500%29%3B%20continue%3B%20%7D%20%20const%20chatList%20%3D%20data%3F.result%3F.chat_list%20%7C%7C%20%5B%5D%3B%20if%20%28chatList.length%20%3D%3D%3D%200%29%20break%3B%20%20for%20%28const%20m%20of%20chatList%29%20%7B%20if%20%28%21messageMap.has%28m.id%29%29%20%7B%20const%20dtStr%20%3D%20m.tm%20%3F%20new%20Date%28m.tm%20%2A%201000%29.toLocaleString%28%27ja-JP%27%29%20%3A%20%27%27%3B%20messageMap.set%28m.id%2C%20%7B%20id%3A%20m.id%2C%20index%3A%20m.index%2C%20aid%3A%20m.aid%2C%20time%3A%20dtStr%2C%20body%3A%20m.msg%20%7C%7C%20%27%27%2C%20raw%3A%20m%20%7D%29%3B%20%7D%20%7D%20%20const%20oldest%20%3D%20chatList%5BchatList.length%20-%201%5D%3B%20if%20%28oldest.index%20%3C%3D%201%29%20break%3B%20if%20%28earliestMid%20%3D%3D%3D%20oldest.id%29%20break%3B%20earliestMid%20%3D%20oldest.id%3B%20await%20sleep%28150%29%3B%20%7D%20%20const%20sortedMessages%20%3D%20Array.from%28messageMap.values%28%29%29.sort%28%28a%2C%20b%29%20%3D%3E%20%28a.index%20%7C%7C%200%29%20-%20%28b.index%20%7C%7C%200%29%29%3B%20log%28%60%20%20%E2%9C%93%20%E5%AE%8C%E4%BA%86%3A%20%24%7BsortedMessages.length%7D%20%E4%BB%B6%20%28%E6%9C%80%E5%8F%A4%20index%3A%20%24%7BsortedMessages%5B0%5D%3F.index%20%7C%7C%20%27-%27%7D%29%60%29%3B%20%20results%5Broom.rid%5D%20%3D%20%7B%20rid%3A%20room.rid%2C%20name%3A%20room.name%2C%20total_count%3A%20sortedMessages.length%2C%20first_index%3A%20sortedMessages%5B0%5D%3F.index%2C%20last_index%3A%20sortedMessages%5BsortedMessages.length%20-%201%5D%3F.index%2C%20messages%3A%20sortedMessages%20%7D%3B%20%7D%20%20progressBar.style.width%20%3D%20%27100%25%27%3B%20statusPct.innerText%20%3D%20%27100%25%27%3B%20statusTitle.innerText%20%3D%20%27%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E6%BA%96%E5%82%99%E4%B8%AD...%27%3B%20log%28%22%5Cn%F0%9F%92%BE%20%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%82%92%E7%94%9F%E6%88%90%E3%81%97%E3%81%A6%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E3%81%97%E3%81%BE%E3%81%99...%22%29%3B%20%20const%20dateStr%20%3D%20new%20Date%28%29.toISOString%28%29.slice%280%2C%2010%29%3B%20%20const%20blobJson%20%3D%20new%20Blob%28%5BJSON.stringify%28results%2C%20null%2C%202%29%5D%2C%20%7B%20type%3A%20%27application/json%27%20%7D%29%3B%20const%20aJson%20%3D%20document.createElement%28%27a%27%29%3B%20aJson.href%20%3D%20URL.createObjectURL%28blobJson%29%3B%20aJson.download%20%3D%20%60chatwork_backup_%24%7BdateStr%7D.json%60%3B%20aJson.click%28%29%3B%20%20const%20totalMsgs%20%3D%20Object.values%28results%29.reduce%28%28acc%2C%20r%29%20%3D%3E%20acc%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29%2C%200%29%3B%20const%20htmlTemplate%20%3D%20%60%3C%21DOCTYPE%20html%3E%20%3Chtml%20lang%3D%22ja%22%3E%20%3Chead%3E%20%3Cmeta%20charset%3D%22utf-8%22%3E%20%3Ctitle%3EChatwork%20%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E5%B1%A5%E6%AD%B4%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/title%3E%20%3Cstyle%3E%20%2A%20%7B%20box-sizing%3A%20border-box%3B%20%7D%20body%20%7B%20font-family%3A%20-apple-system%2C%20BlinkMacSystemFont%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%20margin%3A%200%3B%20display%3A%20flex%3B%20height%3A%20100vh%3B%20background%3A%20%23f5f6f8%3B%20color%3A%20%23333%3B%20%7D%20%23sidebar%20%7B%20width%3A%20340px%3B%20border-right%3A%201px%20solid%20%23ddd%3B%20background%3A%20%23fff%3B%20overflow-y%3A%20auto%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20%7D%20%23sidebar-header%20%7B%20padding%3A%2016px%3B%20border-bottom%3A%201px%20solid%20%23eee%3B%20background%3A%20%2324292e%3B%20color%3A%20%23fff%3B%20%7D%20%23sidebar-header%20h2%20%7B%20margin%3A%200%200%206px%200%3B%20font-size%3A%2016px%3B%20%7D%20%23sidebar-header%20p%20%7B%20margin%3A%200%3B%20font-size%3A%2012px%3B%20opacity%3A%200.8%3B%20%7D%20%23search%20%7B%20padding%3A%2012px%2016px%3B%20border%3A%20none%3B%20border-bottom%3A%201px%20solid%20%23eee%3B%20width%3A%20100%25%3B%20font-size%3A%2013px%3B%20outline%3A%20none%3B%20%7D%20%23room-list%20%7B%20list-style%3A%20none%3B%20padding%3A%200%3B%20margin%3A%200%3B%20overflow-y%3A%20auto%3B%20flex%3A%201%3B%20%7D%20.room-item%20%7B%20padding%3A%2012px%2016px%3B%20border-bottom%3A%201px%20solid%20%23f0f0f0%3B%20cursor%3A%20pointer%3B%20display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20align-items%3A%20center%3B%20%7D%20.room-item%3Ahover%20%7B%20background%3A%20%23f4f8fc%3B%20%7D%20.room-item.active%20%7B%20background%3A%20%23e8f2fc%3B%20font-weight%3A%20bold%3B%20border-left%3A%204px%20solid%20%230066cc%3B%20%7D%20.room-name%20%7B%20font-size%3A%2013px%3B%20color%3A%20%23333%3B%20overflow%3A%20hidden%3B%20text-overflow%3A%20ellipsis%3B%20white-space%3A%20nowrap%3B%20max-width%3A%20210px%3B%20%7D%20.badge%20%7B%20background%3A%20%23e9ecef%3B%20color%3A%20%23495057%3B%20font-size%3A%2011px%3B%20padding%3A%202px%207px%3B%20border-radius%3A%2012px%3B%20%7D%20%23content%20%7B%20flex%3A%201%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20background%3A%20%23fdfdfd%3B%20%7D%20%23content-header%20%7B%20padding%3A%2016px%2024px%3B%20background%3A%20%23fff%3B%20border-bottom%3A%201px%20solid%20%23e1e4e8%3B%20%7D%20%23content-header%20h1%20%7B%20margin%3A%200%3B%20font-size%3A%2017px%3B%20%7D%20%23messages%20%7B%20flex%3A%201%3B%20overflow-y%3A%20auto%3B%20padding%3A%2020px%2024px%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20gap%3A%2010px%3B%20%7D%20.message%20%7B%20background%3A%20%23fff%3B%20border%3A%201px%20solid%20%23e1e4e8%3B%20border-radius%3A%206px%3B%20padding%3A%2012px%2016px%3B%20max-width%3A%20900px%3B%20%7D%20.msg-meta%20%7B%20font-size%3A%2012px%3B%20color%3A%20%236a737d%3B%20margin-bottom%3A%206px%3B%20display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20%7D%20.msg-sender%20%7B%20font-weight%3A%20600%3B%20color%3A%20%2324292e%3B%20%7D%20.msg-body%20%7B%20font-size%3A%2013.5px%3B%20line-height%3A%201.6%3B%20white-space%3A%20pre-wrap%3B%20word-break%3A%20break-word%3B%20%7D%20.msg-files%20%7B%20margin-top%3A%208px%3B%20padding-top%3A%208px%3B%20border-top%3A%201px%20dashed%20%23e1e4e8%3B%20font-size%3A%2012px%3B%20%7D%20.file-link%20%7B%20color%3A%20%230366d6%3B%20text-decoration%3A%20none%3B%20%7D%20%3C/style%3E%20%3C/head%3E%20%3Cbody%3E%20%3Cdiv%20id%3D%22sidebar%22%3E%20%3Cdiv%20id%3D%22sidebar-header%22%3E%20%3Ch2%3EChatwork%20%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/h2%3E%20%3Cp%3E%E5%85%A8%20%24%7BObject.keys%28results%29.length%7D%20%E3%83%AB%E3%83%BC%E3%83%A0%20%28%24%7BtotalMsgs.toLocaleString%28%29%7D%20%E4%BB%B6%29%3C/p%3E%20%3C/div%3E%20%3Cinput%20type%3D%22text%22%20id%3D%22search%22%20placeholder%3D%22%E3%83%AB%E3%83%BC%E3%83%A0%E5%90%8D%E3%82%92%E6%A4%9C%E7%B4%A2...%22%3E%20%3Cul%20id%3D%22room-list%22%3E%3C/ul%3E%20%3C/div%3E%20%3Cdiv%20id%3D%22content%22%3E%20%3Cdiv%20id%3D%22content-header%22%3E%3Ch1%20id%3D%22active-title%22%3E%E3%83%AB%E3%83%BC%E3%83%A0%E3%82%92%E9%81%B8%E6%8A%9E%E3%81%97%E3%81%A6%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84%3C/h1%3E%3C/div%3E%20%3Cdiv%20id%3D%22messages%22%3E%3C/div%3E%20%3C/div%3E%20%3Cscript%3E%20const%20data%20%3D%20%60%20%2B%20JSON.stringify%28results%29%20%2B%20%60%3B%20const%20roomListEl%20%3D%20document.getElementById%28%27room-list%27%29%3B%20const%20messagesEl%20%3D%20document.getElementById%28%27messages%27%29%3B%20const%20activeTitleEl%20%3D%20document.getElementById%28%27active-title%27%29%3B%20const%20rids%20%3D%20Object.keys%28data%29.sort%28%28a%2Cb%29%20%3D%3E%20%28data%5Bb%5D.messages%3F.length%20%7C%7C%200%29%20-%20%28data%5Ba%5D.messages%3F.length%20%7C%7C%200%29%29%3B%20%20function%20renderRooms%28filter%20%3D%20%22%22%29%20%7B%20roomListEl.innerHTML%20%3D%20%22%22%3B%20rids.forEach%28rid%20%3D%3E%20%7B%20const%20r%20%3D%20data%5Brid%5D%3B%20if%20%28filter%20%26%26%20%21r.name.toLowerCase%28%29.includes%28filter.toLowerCase%28%29%29%29%20return%3B%20const%20li%20%3D%20document.createElement%28%27li%27%29%3B%20li.className%20%3D%20%27room-item%27%3B%20li.innerHTML%20%3D%20%27%3Cspan%20class%3D%22room-name%22%3E%27%20%2B%20escapeHtml%28r.name%20%7C%7C%20%27%E7%84%A1%E9%A1%8C%27%29%20%2B%20%27%3C/span%3E%3Cspan%20class%3D%22badge%22%3E%27%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29.toLocaleString%28%29%20%2B%20%27%3C/span%3E%27%3B%20li.onclick%20%3D%20%28%29%20%3D%3E%20selectRoom%28rid%2C%20li%29%3B%20roomListEl.appendChild%28li%29%3B%20%7D%29%3B%20%7D%20%20function%20selectRoom%28rid%2C%20el%29%20%7B%20document.querySelectorAll%28%27.room-item%27%29.forEach%28i%20%3D%3E%20i.classList.remove%28%27active%27%29%29%3B%20if%20%28el%29%20el.classList.add%28%27active%27%29%3B%20const%20r%20%3D%20data%5Brid%5D%3B%20activeTitleEl.innerHTML%20%3D%20escapeHtml%28r.name%20%7C%7C%20%27%E7%84%A1%E9%A1%8C%27%29%20%2B%20%27%20%3Cspan%20style%3D%22font-size%3A12px%3Bcolor%3A%23888%3B%22%3E%28RID%3A%20%27%20%2B%20rid%20%2B%20%27%20/%20%27%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29.toLocaleString%28%29%20%2B%20%27%20%E4%BB%B6%29%3C/span%3E%27%3B%20messagesEl.innerHTML%20%3D%20%22%22%3B%20%28r.messages%20%7C%7C%20%5B%5D%29.forEach%28m%20%3D%3E%20%7B%20const%20div%20%3D%20document.createElement%28%27div%27%29%3B%20div.className%20%3D%20%27message%27%3B%20let%20filesHtml%20%3D%20%27%27%3B%20if%20%28m.files%20%26%26%20m.files.length%29%20%7B%20filesHtml%20%3D%20%27%3Cdiv%20class%3D%22msg-files%22%3E%3Cstrong%3E%E6%B7%BB%E4%BB%98%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%3A%3C/strong%3E%20%27%20%2B%20m.files.map%28f%20%3D%3E%20%27%3Ca%20class%3D%22file-link%22%20href%3D%22%27%20%2B%20%28f.href%20%7C%7C%20%27%23%27%29%20%2B%20%27%22%20target%3D%22_blank%22%3E%27%20%2B%20escapeHtml%28f.name%20%7C%7C%20%27%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%27%29%20%2B%20%27%3C/a%3E%27%29.join%28%27%2C%20%27%29%20%2B%20%27%3C/div%3E%27%3B%20%7D%20div.innerHTML%20%3D%20%27%3Cdiv%20class%3D%22msg-meta%22%3E%3Cspan%20class%3D%22msg-sender%22%3E%27%20%2B%20escapeHtml%28m.sender%20%7C%7C%20%28%27User%20%27%20%2B%20%28m.aid%20%7C%7C%20%27%27%29%29%29%20%2B%20%27%3C/span%3E%3Cspan%3E%27%20%2B%20escapeHtml%28m.time%20%7C%7C%20%27%27%29%20%2B%20%27%20%28idx%3A%20%27%20%2B%20%28m.index%20%7C%7C%20%27%27%29%20%2B%20%27%29%3C/span%3E%3C/div%3E%3Cdiv%20class%3D%22msg-body%22%3E%27%20%2B%20escapeHtml%28m.body%20%7C%7C%20%27%27%29%20%2B%20%27%3C/div%3E%27%20%2B%20filesHtml%3B%20messagesEl.appendChild%28div%29%3B%20%7D%29%3B%20messagesEl.scrollTop%20%3D%200%3B%20%7D%20%20function%20escapeHtml%28str%29%20%7B%20return%20%28str%20%7C%7C%20%27%27%29.replace%28/%26/g%2C%20%27%26amp%3B%27%29.replace%28/%3C/g%2C%20%27%26lt%3B%27%29.replace%28/%3E/g%2C%20%27%26gt%3B%27%29.replace%28/%22/g%2C%20%27%26quot%3B%27%29%3B%20%7D%20document.getElementById%28%27search%27%29.addEventListener%28%27input%27%2C%20e%20%3D%3E%20renderRooms%28e.target.value%29%29%3B%20renderRooms%28%29%3B%20if%20%28rids.length%29%20selectRoom%28rids%5B0%5D%2C%20roomListEl.firstChild%29%3B%20%3C%5C/script%3E%20%3C/body%3E%20%3C/html%3E%60%3B%20%20const%20blobHtml%20%3D%20new%20Blob%28%5BhtmlTemplate%5D%2C%20%7B%20type%3A%20%27text/html%27%20%7D%29%3B%20const%20aHtml%20%3D%20document.createElement%28%27a%27%29%3B%20aHtml.href%20%3D%20URL.createObjectURL%28blobHtml%29%3B%20aHtml.download%20%3D%20%60chatwork_viewer_%24%7BdateStr%7D.html%60%3B%20aHtml.click%28%29%3B%20%20statusTitle.innerText%20%3D%20%27%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E5%AE%8C%E4%BA%86%EF%BC%81%27%3B%20log%28%22%F0%9F%8E%89%20%E5%AE%8C%E4%BA%86%EF%BC%81JSON%E3%81%A8%E3%82%AA%E3%83%95%E3%83%A9%E3%82%A4%E3%83%B3HTML%E3%83%93%E3%83%A5%E3%83%BC%E3%82%A2%E3%81%8C%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E3%81%95%E3%82%8C%E3%81%BE%E3%81%97%E3%81%9F%E3%80%82%22%29%3B%20cancelBtn.innerText%20%3D%20%27%E9%96%89%E3%81%98%E3%82%8B%27%3B%20cancelBtn.onclick%20%3D%20%28%29%20%3D%3E%20modal.remove%28%29%3B%20window.__cw_backup_running%20%3D%20false%3B%20%7D%29%28%29%3B%20" class="btn-drag-bookmarklet" title="ブラウザのブックマークバーにドラッグして登録してください">
+        <span class="drag-icon">⋮⋮</span>
+        <span>Chatwork バックアップ</span>
+      </a>
+      <div class="action-subrow text-sm">
+        <span>↑ 上のボタンをブックマークバーにドラッグ</span>
+        <span>または</span>
+        <button type="button" class="btn-copy-code" id="copy-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          <span>コードをコピー</span>
+        </button>
       </div>
     </div>
-  </section>
 
-  <!-- Problem Section -->
-  <section class="section bg-light">
-    <div class="container">
-      <div class="section-header">
-        <div class="section-tag">THE PROBLEM</div>
-        <h2>なぜこのツールが必要なのか？</h2>
-        <p>Chatwork特有の「解約・ダウングレードの罠」によって、貴重な業務ナレッジが失われています</p>
-      </div>
-
-      <div class="problem-grid">
-        <div class="problem-card">
-          <span class="problem-badge">仕様の壁</span>
-          <h3>フリープランに戻せない</h3>
-          <p>有料プランからフリープランに戻すには、一度アカウントを完全に「解約・削除」する必要があります。再契約すると過去ログはすべて初期化されます。</p>
+    <!-- Interactive Stage (Tool in Action Simulator) -->
+    <div class="interactive-stage">
+      <div class="stage-bar">
+        <div class="stage-dots">
+          <div class="stage-dot"></div>
+          <div class="stage-dot"></div>
+          <div class="stage-dot"></div>
         </div>
-        <div class="problem-card">
-          <span class="problem-badge">プランの壁</span>
-          <h3>エクスポートは最上位限定</h3>
-          <p>公式のログエクスポート機能は、月額高額なエンタープライズプラン専用。ビジネスプランやフリープランのユーザーは公式に過去ログを保存できません。</p>
-        </div>
-        <div class="problem-card">
-          <span class="problem-badge">APIの壁</span>
-          <h3>公式APIは直近100件のみ</h3>
-          <p>公開API（v2）では1回の取得上限が直近100件までとなっており、過去ログを最古まで遡るページネーション機能が存在しません。</p>
+        <div class="stage-title">Chatwork バックアップ実行中 (全 59 ルーム / 13,451 件)</div>
+        <div class="stage-segmented">
+          <button type="button" class="stage-tab active" data-tab="console">実行ログ</button>
+          <button type="button" class="stage-tab" data-tab="viewer">生成ビューア</button>
         </div>
       </div>
-
-      <!-- Solution Live Demonstration -->
-      <div class="solution-banner">
-        <div>
-          <h3>内部API連携で「完全全件取得」を実現</h3>
-          <p>ブラウザの自動スクロール制限（`isTrusted`）を回避し、Webクライアントが内部的に使用している通信を直接叩くことで、3,000件以上ある大規模部屋でも約15秒で index 1（開設時の最古メッセージ）まで取得します。</p>
-          <ul class="check-list">
-            <li class="check-item"><span class="check-icon">✓</span> <span>ダイレクト・グループ・マイチャット全ルームに対応</span></li>
-            <li class="check-item"><span class="check-icon">✓</span> <span>発言者・投稿日時・添付ファイルリンク情報も保持</span></li>
-            <li class="check-item"><span class="check-icon">✓</span> <span>オフラインで誰でも検索できる専用HTMLビューアを自動生成</span></li>
-          </ul>
-        </div>
-        <div class="ui-showcase">
-          <div class="window-header">
-            <div class="mac-dot mac-red"></div>
-            <div class="mac-dot mac-yellow"></div>
-            <div class="mac-dot mac-green"></div>
-            <span class="window-title">Chatwork Backup Realtime Log</span>
+      <div class="stage-viewport">
+        <div class="stage-sidebar">
+          <div class="sim-room active">
+            <span>プロジェクト進行共有</span>
+            <span class="sim-badge">3,842</span>
           </div>
-          <div class="window-body">
-            <div class="log-line"><span class="log-tag">[INIT]</span> 全チャットルームを検出 (計48部屋)</div>
-            <div class="log-line"><span class="log-tag">[ROOM 1]</span> 「プロジェクト進行共有」取得開始...</div>
-            <div class="log-line"><span class="log-tag">[API]</span> 遡り中: index 1920 (蓄積 1,903件)</div>
-            <div class="log-line"><span class="log-tag">[API]</span> 遡り中: index 120 (蓄積 3,703件)</div>
-            <div class="log-line log-success">🎉 最古メッセージ (index 1) に到達！ (合計 3,823件)</div>
-            <div class="log-line" style="margin-top: 10px; color: #cbd5e1;">💾 chatwork_backup.json を保存</div>
-            <div class="log-line" style="color: #cbd5e1;">🌐 chatwork_viewer.html (専用ビューア) を生成</div>
+          <div class="sim-room">
+            <span>デザインチーム定例</span>
+            <span class="sim-badge">1,240</span>
+          </div>
+          <div class="sim-room">
+            <span>開発進捗スレッド</span>
+            <span class="sim-badge">912</span>
+          </div>
+          <div class="sim-room">
+            <span>マイチャット</span>
+            <span class="sim-badge">845</span>
+          </div>
+          <div class="sim-room">
+            <span>広報・マーケティング連絡</span>
+            <span class="sim-badge">630</span>
+          </div>
+          <div class="sim-room">
+            <span>カスタマーサポート連絡</span>
+            <span class="sim-badge">420</span>
+          </div>
+        </div>
+        <div class="stage-feed" id="stage-feed-console">
+          <div class="sim-progress-box">
+            <div class="sim-progress-header">
+              <span>進捗状況: 全ルーム抽出完了 (100%)</span>
+              <span class="text-sm">59 / 59 ルーム</span>
+            </div>
+            <div class="sim-progress-track">
+              <div class="sim-progress-fill"></div>
+            </div>
+          </div>
+          <div class="sim-console">
+[INFO] セッション認証トークン（ACCESS_TOKEN）を検出しました。<br>
+[INFO] 所属する全 59 ルームの走査を開始します。<br>
+▶ [1/59] 「プロジェクト進行共有」を取得中 (最古 index 1 まで到達: 3,842 件)<br>
+▶ [2/59] 「デザインチーム定例」を取得中 (最古 index 1 まで到達: 1,240 件)<br>
+▶ [3/59] 「開発進捗スレッド」を取得中 (最古 index 1 まで到達: 912 件)<br>
+✔ 全 59 ルーム（合計 13,451 件）の全履歴を完全抽出しました。<br>
+💾 chatwork_backup_all_rooms.json (12.2 MB) を生成しました。<br>
+💾 chatwork_offline_viewer.html (スタンドアロン閲覧ビューア) を出力しました。
+          </div>
+        </div>
+        <div class="stage-feed" id="stage-feed-viewer" style="display: none;">
+          <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 1.25rem;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
+              <strong style="color: var(--text-main);">田中 健一</strong>
+              <span class="text-sm">2026/11/27 15:42 (idx: 3842)</span>
+            </div>
+            <p style="color: var(--text-main); font-size: 0.95rem;">
+              来期のリリース仕様書を共有します。ダウングレード前の過去ログもすべてローカルHTMLで検索可能です。
+            </p>
+            <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed var(--border-subtle);">
+              <span style="color: var(--accent); font-size: 0.8125rem;">📎 release_plan_v2.pdf (1.4 MB)</span>
+            </div>
           </div>
         </div>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- Features Section -->
-  <section class="section" id="features">
-    <div class="container">
-      <div class="section-header">
-        <div class="section-tag">FEATURES</div>
-        <h2>安心・高速・便利な 4 つの機能</h2>
-        <p>単なるテキストコピーではなく、将来にわたって活用できるアーカイブを提供します</p>
+<!-- Section 1: The Problem (Direct H2, No Eyebrows) -->
+<section class="section" id="problem">
+  <div class="container">
+    <h2>なぜ公式機能ではバックアップできないのか？</h2>
+    <p style="margin-bottom: 3rem;">
+      Chatworkでプランを見直す際、多くの利用者が予期せぬ仕様制限に直面します。
+    </p>
+
+    <div class="grid-3">
+      <div class="editorial-card">
+        <div class="editorial-icon">✕</div>
+        <h3>無料版へダウングレード不可</h3>
+        <p>
+          有料プランの課金を停止するには、組織やアカウントを完全削除するしか方法がありません。そのまま解約すると過去ログはすべて失われます。
+        </p>
       </div>
 
-      <div class="feature-grid">
-        <div class="feature-card">
-          <div class="feature-icon-box">⚡️</div>
-          <div>
-            <h3>超高速な内部APIバイパス</h3>
-            <p>DOMのスクロールに頼らず、Chatwork自身の内部データエンドポイントと直接通信。数万件のメッセージも数分で安定してダウンロードします。</p>
-          </div>
+      <div class="editorial-card">
+        <div class="editorial-icon">🔒</div>
+        <h3>エクスポートは最上位限定</h3>
+        <p>
+          公式のメッセージログ出力機能は、高額なエンタープライズプラン専用。フリープランやビジネスプランの契約者には提供されていません。
+        </p>
+      </div>
+
+      <div class="editorial-card">
+        <div class="editorial-icon">⏱</div>
+        <h3>公式APIは直近100件の制限</h3>
+        <p>
+          公開API（v2）は1回の取得上限が最新100件に固定されており、数千〜数万件におよぶ過去ログを遡って全件保存することはできません。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 2: Technical Solution -->
+<section class="section" id="solution">
+  <div class="container">
+    <h2>ブラウザ制限を回避する内部API直接呼出</h2>
+    <p style="margin-bottom: 3rem;">
+      近年のWebブラウザでは自動スクロールによる読み込みがブロックされますが、本ツールはChatwork内部通信エンドポイントを直接呼び出すことで高速・確実な抽出を実現します。
+    </p>
+
+    <div class="grid-2">
+      <div class="editorial-card">
+        <div class="editorial-icon">⚡</div>
+        <h3>最古の投稿（index 1）まで完全遡及</h3>
+        <p>
+          Chatworkセッション内の認証トークンを利用し、`load_old_chat` 内部通信を直接逆引き。1件の欠落もなく、設立当初の最初のメッセージまで確実に到達します。
+        </p>
+      </div>
+
+      <div class="editorial-card">
+        <div class="editorial-icon">🛡</div>
+        <h3>サーバー負荷を考慮した動的ウェイト</h3>
+        <p>
+          各リクエスト間に適度な通信待機時間を挿入。Chatworkのサーバーに急激なスパイクをかけることなく、安定して大量メッセージを収集します。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 3: Deliverables -->
+<section class="section" id="features">
+  <div class="container">
+    <h2>永久に手元に残る、2つのエクスポート形式</h2>
+    <p style="margin-bottom: 3rem;">
+      バックアップ完了と同時に、目的に応じた2種類のファイルが自動生成されます。
+    </p>
+
+    <div class="grid-2">
+      <div class="editorial-card">
+        <div class="editorial-icon">📄</div>
+        <h3>オフラインHTMLビューア</h3>
+        <p>
+          インターネット接続もアカウントも不要。ダブルクリックするだけでブラウザ上にチャットワーク風UIが立ち上がり、全ルームの検索・絞り込み・添付ファイル確認が可能です。
+        </p>
+      </div>
+
+      <div class="editorial-card">
+        <div class="editorial-icon">📦</div>
+        <h3>完全構造化マスターJSON</h3>
+        <p>
+          各メッセージのID、発言者名、アカウントID、日時、本文、添付ファイルURLをすべて保持。SlackやDiscordへの移行、社内データベースでの解析に自由に使えます。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 4: Privacy & Security -->
+<section class="section" id="security">
+  <div class="container">
+    <h2>外部通信ゼロ。データは端末内でのみ処理</h2>
+    <p style="margin-bottom: 3rem;">
+      企業の機密情報や個人情報を扱う業務チャットだからこそ、完全な透明性とローカル処理にこだわりました。
+    </p>
+
+    <div class="grid-3">
+      <div class="editorial-card">
+        <div class="editorial-icon">🔒</div>
+        <h3>100% クライアントサイド完結</h3>
+        <p>
+          抽出されたメッセージや認証情報は、すべてお使いのブラウザ内部メモリ上だけで処理され、第三者のサーバーへ送信されることは一切ありません。
+        </p>
+      </div>
+
+      <div class="editorial-card">
+        <div class="editorial-icon">🔎</div>
+        <h3>オープンソースで検証可能</h3>
+        <p>
+          すべてのソースコードはGitHubで公開されています。どのような通信を行っているか、誰でもコードを直接検証できます。
+        </p>
+      </div>
+
+      <div class="editorial-card">
+        <div class="editorial-icon">🚀</div>
+        <h3>インストール不要・即座に実行</h3>
+        <p>
+          怪しい拡張機能や実行ファイルをPCにインストールする必要はありません。ブックマークを1回クリックするだけで画面上にUIが立ち上がります。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 5: 3 Steps -->
+<section class="section" id="steps">
+  <div class="container">
+    <h2>導入からエクスポートまでの 3 ステップ</h2>
+    <p style="margin-bottom: 3rem;">
+      準備にかかる時間はわずか10秒。ブラウザさえあれば誰でも今すぐ実行できます。
+    </p>
+
+    <div class="steps-row">
+      <div class="step-card">
+        <div class="step-label text-sm">STEP 1</div>
+        <h3>ブックマークに登録</h3>
+        <p>
+          ページ上部の「Chatwork バックアップ」ボタンを、お使いのブラウザのブックマークバーへドラッグ＆ドロップします。
+        </p>
+      </div>
+
+      <div class="step-card">
+        <div class="step-label text-sm">STEP 2</div>
+        <h3>Chatworkを開いてクリック</h3>
+        <p>
+          Chatworkにログインした状態で登録したブックマークをクリック。画面上に進捗モーダルが表示され、自動で全ルームを走査します。
+        </p>
+      </div>
+
+      <div class="step-card">
+        <div class="step-label text-sm">STEP 3</div>
+        <h3>ファイルを手元に保存</h3>
+        <p>
+          全件の抽出が完了すると、JSONデータとオフライン閲覧用HTMLビューアが自動でダウンロードフォルダに保存されます。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 6: FAQ -->
+<section class="section" id="faq">
+  <div class="container">
+    <h2>よくある質問</h2>
+    <p style="margin-bottom: 2rem;">
+      利用前に気になる点や安全性について回答します。
+    </p>
+
+    <div class="faq-list">
+      <div class="faq-item">
+        <div class="faq-question">
+          <span>解約後でも過去ログは見られますか？</span>
+          <span class="faq-chevron">▾</span>
         </div>
-        <div class="feature-card">
-          <div class="feature-icon-box">🖥️</div>
-          <div>
-            <h3>オフラインHTMLビューア自動生成</h3>
-            <p>アカウント解約後も、ダウンロードしたHTMLをダブルクリックするだけでブラウザ上で過去ログを閲覧可能。インクリメンタル検索機能も完備。</p>
-          </div>
+        <div class="faq-answer">
+          はい。エクスポートされるHTMLビューアはスタンドアロン仕様のため、Chatworkのアカウント削除後やオフライン環境でも、ダブルクリックするだけでブラウザ上で永久に検索・閲覧できます。
         </div>
-        <div class="feature-card">
-          <div class="feature-icon-box">🔒</div>
-          <div>
-            <h3>100% クライアントサイド実行</h3>
-            <p>すべての処理はお使いのブラウザ内だけで実行されます。外部サーバーや第三者のインフラへのデータ転送は一切行われないため、機密情報も安全です。</p>
-          </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-question">
+          <span>大量のメッセージがあっても途中で止まりませんか？</span>
+          <span class="faq-chevron">▾</span>
         </div>
-        <div class="feature-card">
-          <div class="feature-icon-box">📁</div>
-          <div>
-            <h3>完全構造化されたJSONデータ</h3>
-            <p>メッセージ本文、投稿日時（Unix時間およびフォーマット済）、発言者アカウントID、添付ファイル情報が正規化されたJSONとして手に入ります。</p>
-          </div>
+        <div class="faq-answer">
+          数万件を超える大規模ルームにも対応しています。通信エラーが発生した場合も自動でリトライを行い、最古のメッセージ（index 1）に到達するまで確実に取得を継続します。
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-question">
+          <span>社内のセキュリティ規定に違反しませんか？</span>
+          <span class="faq-chevron">▾</span>
+        </div>
+        <div class="faq-answer">
+          本ツールは外部のクラウドサーバーを一切介さず、お使いのPCローカル内のみで通信・保存を完結します。第三者へチャット内容が漏洩することはありません。
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-question">
+          <span>ブックマークレットがドラッグできない場合は？</span>
+          <span class="faq-chevron">▾</span>
+        </div>
+        <div class="faq-answer">
+          ボタン下の「コードをコピー」をクリックし、ブラウザのブックマーク追加画面でURL欄にペーストして登録してください。
         </div>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- How to use Steps -->
-  <section class="section bg-light" id="how-it-works">
-    <div class="container">
-      <div class="section-header">
-        <div class="section-tag">HOW IT WORKS</div>
-        <h2>使い方はたったの3ステップ</h2>
-        <p>拡張機能のインストールすら不要。ブラウザがあれば今すぐ実行できます</p>
-      </div>
-
-      <div class="step-grid">
-        <div class="step-card">
-          <div class="step-badge">1</div>
-          <h4>ブックマークに登録</h4>
-          <p>ページの先頭にある青い「📦 Chatworkバックアップ」ボタンを、お使いのブラウザのブックマークバーにドラッグ＆ドロップします。</p>
-        </div>
-        <div class="step-card">
-          <div class="step-badge">2</div>
-          <h4>Chatworkを開いてクリック</h4>
-          <p>ブラウザで <a href="https://www.chatwork.com/" target="_blank" style="color:var(--primary);font-weight:600;">Chatwork</a> にログインし、登録したブックマークをクリックします。</p>
-        </div>
-        <div class="step-card">
-          <div class="step-badge">3</div>
-          <h4>自動取得＆ダウンロード</h4>
-          <p>画面上に進捗バーが表示され、全ルームの抽出が終わると「JSON」と「オフライン閲覧用HTML」が自動でPCに保存されます。</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- FAQ Section -->
-  <section class="section" id="faq">
-    <div class="container">
-      <div class="section-header">
-        <div class="section-tag">FAQ</div>
-        <h2>よくある質問</h2>
-        <p>ツールの仕様やセキュリティに関してよくいただく質問をまとめました</p>
-      </div>
-
-      <div class="faq-container">
-        <div class="faq-card">
-          <div class="faq-q">会社の機密情報や個人情報が外部に送信されませんか？</div>
-          <div class="faq-a">一切送信されません。本スクリプトはブラウザ内部（ローカル環境）でのみ動作し、取得したチャットデータはお使いのPCの「ダウンロード」フォルダに直接保存されます。外部サーバーへの通信は完全にゼロです。</div>
-        </div>
-        <div class="faq-card">
-          <div class="faq-q">アカウント解約後、添付ファイル（PDFや画像）はどうなりますか？</div>
-          <div class="faq-a">アカウントを解約・削除すると、Chatworkサーバー上の添付ファイル実体へのアクセス権が失われます。業務上必要な重要ファイルは、アカウント削除前にビューアまたはChatwork画面からダウンロードしておくことをおすすめします。</div>
-        </div>
-        <div class="faq-card">
-          <div class="faq-q">途中でブラウザを閉じるとどうなりますか？</div>
-          <div class="faq-a">進行中のバックアップは停止します。画面中央のモーダルにある「中止」ボタンを押すことでも安全に途中で終了できます。再度ブックマークをクリックすればいつでも再開可能です。</div>
-        </div>
-        <div class="faq-card">
-          <div class="faq-q">Chrome以外のブラウザ（SafariやEdge）でも使えますか？</div>
-          <div class="faq-a">はい、Google Chrome、Apple Safari、Microsoft Edge、Braveなど、ブックマークレットに対応している主要な最新ブラウザすべてで動作します。</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Final CTA Section -->
-  <section class="bottom-cta">
-    <div class="container">
-      <h2>大切なチャット履歴を、今すぐ手元に残しましょう</h2>
-      <p>解約・ダウングレード手続きの前に、わずか数分で全件バックアップが完了します。</p>
-      <div style="display:inline-block;">
-        <a href="javascript:%20javascript%3A%28async%20function%28%29%20%7B%20if%20%28window.__cw_backup_running%29%20%7B%20alert%28%22%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E5%87%A6%E7%90%86%E3%81%AF%E6%97%A2%E3%81%AB%E5%AE%9F%E8%A1%8C%E4%B8%AD%E3%81%A7%E3%81%99%E3%80%82%22%29%3B%20return%3B%20%7D%20window.__cw_backup_running%20%3D%20true%3B%20%20const%20token%20%3D%20window.ACCESS_TOKEN%3B%20const%20myid%20%3D%20window.MYID%20%7C%7C%20%28document.cookie.match%28/myid%3D%28%5Cd%2B%29/%29%20%7C%7C%20%5B%5D%29%5B1%5D%20%7C%7C%20%22%22%3B%20%20if%20%28%21token%29%20%7B%20alert%28%22Chatwork%E3%81%AE%E8%AA%8D%E8%A8%BC%E6%83%85%E5%A0%B1%20%28ACCESS_TOKEN%29%20%E3%81%8C%E5%8F%96%E5%BE%97%E3%81%A7%E3%81%8D%E3%81%BE%E3%81%9B%E3%82%93%E3%81%A7%E3%81%97%E3%81%9F%E3%80%82%5Cn%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3%E7%8A%B6%E6%85%8B%E3%82%92%E7%A2%BA%E8%AA%8D%E3%81%97%E3%80%81%E3%83%9A%E3%83%BC%E3%82%B8%E3%82%92%E3%83%AA%E3%83%AD%E3%83%BC%E3%83%89%E3%81%97%E3%81%A6%E5%86%8D%E5%BA%A6%E3%81%8A%E8%A9%A6%E3%81%97%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84%E3%80%82%22%29%3B%20window.__cw_backup_running%20%3D%20false%3B%20return%3B%20%7D%20%20const%20modalId%20%3D%20%27__cw_backup_modal%27%3B%20document.getElementById%28modalId%29%3F.remove%28%29%3B%20%20const%20modal%20%3D%20document.createElement%28%27div%27%29%3B%20modal.id%20%3D%20modalId%3B%20modal.style.cssText%20%3D%20%60%20position%3A%20fixed%3B%20top%3A%200%3B%20left%3A%200%3B%20width%3A%20100vw%3B%20height%3A%20100vh%3B%20background%3A%20rgba%280%2C%200%2C%200%2C%200.55%29%3B%20z-index%3A%20999999%3B%20display%3A%20flex%3B%20align-items%3A%20center%3B%20justify-content%3A%20center%3B%20font-family%3A%20-apple-system%2C%20BlinkMacSystemFont%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%20%60%3B%20%20modal.innerHTML%20%3D%20%60%20%3Cdiv%20style%3D%22background%3A%20%23fff%3B%20width%3A%20520px%3B%20border-radius%3A%2012px%3B%20box-shadow%3A%200%2010px%2030px%20rgba%280%2C0%2C0%2C0.3%29%3B%20overflow%3A%20hidden%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%22%3E%20%3Cdiv%20style%3D%22background%3A%20%2324292e%3B%20color%3A%20%23fff%3B%20padding%3A%2018px%2024px%3B%22%3E%20%3Ch3%20style%3D%22margin%3A%200%200%206px%200%3B%20font-size%3A%2017px%3B%20font-weight%3A%20600%3B%22%3EChatwork%20%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E5%B1%A5%E6%AD%B4%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/h3%3E%20%3Cp%20style%3D%22margin%3A%200%3B%20font-size%3A%2012px%3B%20opacity%3A%200.85%3B%22%3E%E5%85%A8%E3%83%AB%E3%83%BC%E3%83%A0%E3%81%AE%E9%81%8E%E5%8E%BB%E3%83%AD%E3%82%B0%E3%82%92%E6%9C%80%E5%8F%A4%20%28index%201%29%20%E3%81%BE%E3%81%A7%E5%AE%8C%E5%85%A8%E5%8F%96%E5%BE%97%E4%B8%AD...%3C/p%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22padding%3A%2024px%3B%22%3E%20%3Cdiv%20style%3D%22display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20font-size%3A%2013px%3B%20font-weight%3A%20500%3B%20margin-bottom%3A%208px%3B%22%3E%20%3Cspan%20id%3D%22__cw_status_title%22%3E%E6%BA%96%E5%82%99%E4%B8%AD...%3C/span%3E%20%3Cspan%20id%3D%22__cw_status_pct%22%3E0%25%3C/span%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22background%3A%20%23e9ecef%3B%20border-radius%3A%206px%3B%20height%3A%2010px%3B%20overflow%3A%20hidden%3B%20margin-bottom%3A%2016px%3B%22%3E%20%3Cdiv%20id%3D%22__cw_progress_bar%22%20style%3D%22background%3A%20%230366d6%3B%20width%3A%200%25%3B%20height%3A%20100%25%3B%20transition%3A%20width%200.2s%20ease%3B%22%3E%3C/div%3E%20%3C/div%3E%20%3Cdiv%20id%3D%22__cw_log%22%20style%3D%22background%3A%20%23f8f9fa%3B%20border%3A%201px%20solid%20%23e9ecef%3B%20border-radius%3A%206px%3B%20padding%3A%2012px%3B%20height%3A%20160px%3B%20overflow-y%3A%20auto%3B%20font-size%3A%2011.5px%3B%20line-height%3A%201.6%3B%20color%3A%20%23495057%3B%20font-family%3A%20monospace%3B%22%3E%3C/div%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22padding%3A%2014px%2024px%3B%20background%3A%20%23fafbfc%3B%20border-top%3A%201px%20solid%20%23eee%3B%20display%3A%20flex%3B%20justify-content%3A%20flex-end%3B%22%3E%20%3Cbutton%20id%3D%22__cw_btn_cancel%22%20style%3D%22padding%3A%208px%2016px%3B%20border%3A%201px%20solid%20%23ccc%3B%20background%3A%20%23fff%3B%20border-radius%3A%206px%3B%20font-size%3A%2013px%3B%20cursor%3A%20pointer%3B%22%3E%E4%B8%AD%E6%AD%A2%3C/button%3E%20%3C/div%3E%20%3C/div%3E%20%60%3B%20document.body.appendChild%28modal%29%3B%20%20const%20statusTitle%20%3D%20document.getElementById%28%27__cw_status_title%27%29%3B%20const%20statusPct%20%3D%20document.getElementById%28%27__cw_status_pct%27%29%3B%20const%20progressBar%20%3D%20document.getElementById%28%27__cw_progress_bar%27%29%3B%20const%20logEl%20%3D%20document.getElementById%28%27__cw_log%27%29%3B%20const%20cancelBtn%20%3D%20document.getElementById%28%27__cw_btn_cancel%27%29%3B%20%20let%20cancelled%20%3D%20false%3B%20cancelBtn.onclick%20%3D%20%28%29%20%3D%3E%20%7B%20cancelled%20%3D%20true%3B%20log%28%22%E2%9A%A0%EF%B8%8F%20%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E3%81%AB%E3%82%88%E3%82%8A%E4%B8%AD%E6%AD%A2%E3%83%AA%E3%82%AF%E3%82%A8%E3%82%B9%E3%83%88%E3%81%8C%E7%99%BA%E8%A1%8C%E3%81%95%E3%82%8C%E3%81%BE%E3%81%97%E3%81%9F%22%29%3B%20%7D%3B%20%20function%20log%28msg%29%20%7B%20const%20time%20%3D%20new%20Date%28%29.toLocaleTimeString%28%29%3B%20logEl.innerHTML%20%2B%3D%20%60%3Cdiv%3E%5B%24%7Btime%7D%5D%20%24%7Bmsg%7D%3C/div%3E%60%3B%20logEl.scrollTop%20%3D%20logEl.scrollHeight%3B%20%7D%20%20const%20sleep%20%3D%20ms%20%3D%3E%20new%20Promise%28r%20%3D%3E%20setTimeout%28r%2C%20ms%29%29%3B%20%20log%28%22%E3%83%AB%E3%83%BC%E3%83%A0%E4%B8%80%E8%A6%A7%E3%82%92%E3%82%B9%E3%82%AD%E3%83%A3%E3%83%B3%E4%B8%AD...%22%29%3B%20const%20roomMap%20%3D%20new%20Map%28%29%3B%20%20document.querySelectorAll%28%27%5Bdata-rid%5D%27%29.forEach%28el%20%3D%3E%20%7B%20const%20rid%20%3D%20el.getAttribute%28%27data-rid%27%29%3B%20const%20label%20%3D%20el.getAttribute%28%27aria-label%27%29%20%7C%7C%20el.innerText%20%7C%7C%20%27%27%3B%20const%20cleanName%20%3D%20label.replace%28/%5Cs%2B/g%2C%20%27%20%27%29.trim%28%29.slice%280%2C%2050%29%3B%20if%20%28rid%20%26%26%20%21roomMap.has%28rid%29%20%26%26%20cleanName%29%20%7B%20roomMap.set%28rid%2C%20cleanName%29%3B%20%7D%20%7D%29%3B%20%20const%20targetRooms%20%3D%20Array.from%28roomMap.entries%28%29%29.map%28%28%5Brid%2C%20name%5D%29%20%3D%3E%20%28%7B%20rid%2C%20name%20%7D%29%29%3B%20log%28%60%E5%90%88%E8%A8%88%20%24%7BtargetRooms.length%7D%20%E4%BB%B6%E3%81%AE%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%83%AB%E3%83%BC%E3%83%A0%E3%82%92%E6%A4%9C%E5%87%BA%E3%81%97%E3%81%BE%E3%81%97%E3%81%9F%60%29%3B%20%20const%20results%20%3D%20%7B%7D%3B%20const%20totalRooms%20%3D%20targetRooms.length%3B%20%20for%20%28let%20idx%20%3D%200%3B%20idx%20%3C%20totalRooms%3B%20idx%2B%2B%29%20%7B%20if%20%28cancelled%29%20break%3B%20const%20room%20%3D%20targetRooms%5Bidx%5D%3B%20const%20pct%20%3D%20Math.round%28%28%28idx%29%20/%20totalRooms%29%20%2A%20100%29%3B%20statusTitle.innerText%20%3D%20%60%5B%24%7Bidx%20%2B%201%7D/%24%7BtotalRooms%7D%5D%20%24%7Broom.name%7D%60%3B%20statusPct.innerText%20%3D%20%60%24%7Bpct%7D%25%60%3B%20progressBar.style.width%20%3D%20%60%24%7Bpct%7D%25%60%3B%20%20log%28%60%5Cn%E2%96%B6%20%5B%24%7Bidx%20%2B%201%7D/%24%7BtotalRooms%7D%5D%20%E3%80%8C%24%7Broom.name%7D%E3%80%8D%28RID%3A%20%24%7Broom.rid%7D%29%20%E3%82%92%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%81%BF%E4%B8%AD...%60%29%3B%20%20location.hash%20%3D%20%60%23%21rid%24%7Broom.rid%7D%60%3B%20await%20sleep%281500%29%3B%20%20const%20messageMap%20%3D%20new%20Map%28%29%3B%20let%20earliestMid%20%3D%20null%3B%20%20document.querySelectorAll%28%27div%5Bdata-mid%5D%27%29.forEach%28el%20%3D%3E%20%7B%20const%20mid%20%3D%20el.getAttribute%28%27data-mid%27%29%3B%20const%20index%20%3D%20parseInt%28el.getAttribute%28%27data-index%27%29%2C%2010%29%3B%20const%20nameEl%20%3D%20el.querySelector%28%27._speakerName%2C%20%5Bdata-aid%5D%2C%20.roomChat_header%27%29%3B%20const%20timeEl%20%3D%20el.querySelector%28%27time%2C%20%5Bdata-tm%5D%27%29%3B%20const%20bodyEl%20%3D%20el.querySelector%28%27pre%2C%20._messageContent%2C%20.chatTimeLineMessage%27%29%3B%20const%20files%20%3D%20%5B%5D%3B%20el.querySelectorAll%28%27a%5Bhref%2A%3D%22download_file.php%22%5D%27%29.forEach%28a%20%3D%3E%20%7B%20files.push%28%7B%20name%3A%20a.textContent.trim%28%29%2C%20href%3A%20a.href%20%7D%29%3B%20%7D%29%3B%20%20if%20%28mid%29%20%7B%20messageMap.set%28mid%2C%20%7B%20id%3A%20mid%2C%20index%3A%20index%2C%20sender%3A%20nameEl%20%3F%20nameEl.textContent.trim%28%29%20%3A%20%27%27%2C%20time%3A%20timeEl%20%3F%20%28timeEl.getAttribute%28%27datetime%27%29%20%7C%7C%20timeEl.textContent.trim%28%29%29%20%3A%20%27%27%2C%20body%3A%20bodyEl%20%3F%20bodyEl.innerText%20%3A%20el.innerText%2C%20files%3A%20files%20%7D%29%3B%20%7D%20%7D%29%3B%20%20const%20firstMsgEl%20%3D%20document.querySelector%28%27div%5Bdata-mid%5D%5Bdata-index%5D%27%29%3B%20if%20%28firstMsgEl%29%20earliestMid%20%3D%20firstMsgEl.getAttribute%28%27data-mid%27%29%3B%20%20while%20%28earliestMid%20%26%26%20%21cancelled%29%20%7B%20const%20url%20%3D%20%60./gateway/load_old_chat.php%3Fmyid%3D%24%7Bmyid%7D%26_v%3D1.80a%26_av%3D5%26ln%3Dja%26room_id%3D%24%7Broom.rid%7D%26first_chat_id%3D%24%7BearliestMid%7D%26_t%3D%24%7Btoken%7D%60%3B%20let%20data%3B%20try%20%7B%20const%20res%20%3D%20await%20fetch%28url%29%3B%20data%20%3D%20await%20res.json%28%29%3B%20%7D%20catch%20%28e%29%20%7B%20await%20sleep%28500%29%3B%20continue%3B%20%7D%20%20const%20chatList%20%3D%20data%3F.result%3F.chat_list%20%7C%7C%20%5B%5D%3B%20if%20%28chatList.length%20%3D%3D%3D%200%29%20break%3B%20%20for%20%28const%20m%20of%20chatList%29%20%7B%20if%20%28%21messageMap.has%28m.id%29%29%20%7B%20const%20dtStr%20%3D%20m.tm%20%3F%20new%20Date%28m.tm%20%2A%201000%29.toLocaleString%28%27ja-JP%27%29%20%3A%20%27%27%3B%20messageMap.set%28m.id%2C%20%7B%20id%3A%20m.id%2C%20index%3A%20m.index%2C%20aid%3A%20m.aid%2C%20time%3A%20dtStr%2C%20body%3A%20m.msg%20%7C%7C%20%27%27%2C%20raw%3A%20m%20%7D%29%3B%20%7D%20%7D%20%20const%20oldest%20%3D%20chatList%5BchatList.length%20-%201%5D%3B%20if%20%28oldest.index%20%3C%3D%201%29%20break%3B%20if%20%28earliestMid%20%3D%3D%3D%20oldest.id%29%20break%3B%20earliestMid%20%3D%20oldest.id%3B%20await%20sleep%28150%29%3B%20%7D%20%20const%20sortedMessages%20%3D%20Array.from%28messageMap.values%28%29%29.sort%28%28a%2C%20b%29%20%3D%3E%20%28a.index%20%7C%7C%200%29%20-%20%28b.index%20%7C%7C%200%29%29%3B%20log%28%60%20%20%E2%9C%93%20%E5%AE%8C%E4%BA%86%3A%20%24%7BsortedMessages.length%7D%20%E4%BB%B6%20%28%E6%9C%80%E5%8F%A4%20index%3A%20%24%7BsortedMessages%5B0%5D%3F.index%20%7C%7C%20%27-%27%7D%29%60%29%3B%20%20results%5Broom.rid%5D%20%3D%20%7B%20rid%3A%20room.rid%2C%20name%3A%20room.name%2C%20total_count%3A%20sortedMessages.length%2C%20first_index%3A%20sortedMessages%5B0%5D%3F.index%2C%20last_index%3A%20sortedMessages%5BsortedMessages.length%20-%201%5D%3F.index%2C%20messages%3A%20sortedMessages%20%7D%3B%20%7D%20%20progressBar.style.width%20%3D%20%27100%25%27%3B%20statusPct.innerText%20%3D%20%27100%25%27%3B%20statusTitle.innerText%20%3D%20%27%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E6%BA%96%E5%82%99%E4%B8%AD...%27%3B%20log%28%22%5Cn%F0%9F%92%BE%20%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%82%92%E7%94%9F%E6%88%90%E3%81%97%E3%81%A6%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E3%81%97%E3%81%BE%E3%81%99...%22%29%3B%20%20const%20dateStr%20%3D%20new%20Date%28%29.toISOString%28%29.slice%280%2C%2010%29%3B%20%20const%20blobJson%20%3D%20new%20Blob%28%5BJSON.stringify%28results%2C%20null%2C%202%29%5D%2C%20%7B%20type%3A%20%27application/json%27%20%7D%29%3B%20const%20aJson%20%3D%20document.createElement%28%27a%27%29%3B%20aJson.href%20%3D%20URL.createObjectURL%28blobJson%29%3B%20aJson.download%20%3D%20%60chatwork_backup_%24%7BdateStr%7D.json%60%3B%20aJson.click%28%29%3B%20%20const%20totalMsgs%20%3D%20Object.values%28results%29.reduce%28%28acc%2C%20r%29%20%3D%3E%20acc%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29%2C%200%29%3B%20const%20htmlTemplate%20%3D%20%60%3C%21DOCTYPE%20html%3E%20%3Chtml%20lang%3D%22ja%22%3E%20%3Chead%3E%20%3Cmeta%20charset%3D%22utf-8%22%3E%20%3Ctitle%3EChatwork%20%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E5%B1%A5%E6%AD%B4%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/title%3E%20%3Cstyle%3E%20%2A%20%7B%20box-sizing%3A%20border-box%3B%20%7D%20body%20%7B%20font-family%3A%20-apple-system%2C%20BlinkMacSystemFont%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%20margin%3A%200%3B%20display%3A%20flex%3B%20height%3A%20100vh%3B%20background%3A%20%23f5f6f8%3B%20color%3A%20%23333%3B%20%7D%20%23sidebar%20%7B%20width%3A%20340px%3B%20border-right%3A%201px%20solid%20%23ddd%3B%20background%3A%20%23fff%3B%20overflow-y%3A%20auto%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20%7D%20%23sidebar-header%20%7B%20padding%3A%2016px%3B%20border-bottom%3A%201px%20solid%20%23eee%3B%20background%3A%20%2324292e%3B%20color%3A%20%23fff%3B%20%7D%20%23sidebar-header%20h2%20%7B%20margin%3A%200%200%206px%200%3B%20font-size%3A%2016px%3B%20%7D%20%23sidebar-header%20p%20%7B%20margin%3A%200%3B%20font-size%3A%2012px%3B%20opacity%3A%200.8%3B%20%7D%20%23search%20%7B%20padding%3A%2012px%2016px%3B%20border%3A%20none%3B%20border-bottom%3A%201px%20solid%20%23eee%3B%20width%3A%20100%25%3B%20font-size%3A%2013px%3B%20outline%3A%20none%3B%20%7D%20%23room-list%20%7B%20list-style%3A%20none%3B%20padding%3A%200%3B%20margin%3A%200%3B%20overflow-y%3A%20auto%3B%20flex%3A%201%3B%20%7D%20.room-item%20%7B%20padding%3A%2012px%2016px%3B%20border-bottom%3A%201px%20solid%20%23f0f0f0%3B%20cursor%3A%20pointer%3B%20display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20align-items%3A%20center%3B%20%7D%20.room-item%3Ahover%20%7B%20background%3A%20%23f4f8fc%3B%20%7D%20.room-item.active%20%7B%20background%3A%20%23e8f2fc%3B%20font-weight%3A%20bold%3B%20border-left%3A%204px%20solid%20%230066cc%3B%20%7D%20.room-name%20%7B%20font-size%3A%2013px%3B%20color%3A%20%23333%3B%20overflow%3A%20hidden%3B%20text-overflow%3A%20ellipsis%3B%20white-space%3A%20nowrap%3B%20max-width%3A%20210px%3B%20%7D%20.badge%20%7B%20background%3A%20%23e9ecef%3B%20color%3A%20%23495057%3B%20font-size%3A%2011px%3B%20padding%3A%202px%207px%3B%20border-radius%3A%2012px%3B%20%7D%20%23content%20%7B%20flex%3A%201%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20background%3A%20%23fdfdfd%3B%20%7D%20%23content-header%20%7B%20padding%3A%2016px%2024px%3B%20background%3A%20%23fff%3B%20border-bottom%3A%201px%20solid%20%23e1e4e8%3B%20%7D%20%23content-header%20h1%20%7B%20margin%3A%200%3B%20font-size%3A%2017px%3B%20%7D%20%23messages%20%7B%20flex%3A%201%3B%20overflow-y%3A%20auto%3B%20padding%3A%2020px%2024px%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20gap%3A%2010px%3B%20%7D%20.message%20%7B%20background%3A%20%23fff%3B%20border%3A%201px%20solid%20%23e1e4e8%3B%20border-radius%3A%206px%3B%20padding%3A%2012px%2016px%3B%20max-width%3A%20900px%3B%20%7D%20.msg-meta%20%7B%20font-size%3A%2012px%3B%20color%3A%20%236a737d%3B%20margin-bottom%3A%206px%3B%20display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20%7D%20.msg-sender%20%7B%20font-weight%3A%20600%3B%20color%3A%20%2324292e%3B%20%7D%20.msg-body%20%7B%20font-size%3A%2013.5px%3B%20line-height%3A%201.6%3B%20white-space%3A%20pre-wrap%3B%20word-break%3A%20break-word%3B%20%7D%20.msg-files%20%7B%20margin-top%3A%208px%3B%20padding-top%3A%208px%3B%20border-top%3A%201px%20dashed%20%23e1e4e8%3B%20font-size%3A%2012px%3B%20%7D%20.file-link%20%7B%20color%3A%20%230366d6%3B%20text-decoration%3A%20none%3B%20%7D%20%3C/style%3E%20%3C/head%3E%20%3Cbody%3E%20%3Cdiv%20id%3D%22sidebar%22%3E%20%3Cdiv%20id%3D%22sidebar-header%22%3E%20%3Ch2%3EChatwork%20%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/h2%3E%20%3Cp%3E%E5%85%A8%20%24%7BObject.keys%28results%29.length%7D%20%E3%83%AB%E3%83%BC%E3%83%A0%20%28%24%7BtotalMsgs.toLocaleString%28%29%7D%20%E4%BB%B6%29%3C/p%3E%20%3C/div%3E%20%3Cinput%20type%3D%22text%22%20id%3D%22search%22%20placeholder%3D%22%E3%83%AB%E3%83%BC%E3%83%A0%E5%90%8D%E3%82%92%E6%A4%9C%E7%B4%A2...%22%3E%20%3Cul%20id%3D%22room-list%22%3E%3C/ul%3E%20%3C/div%3E%20%3Cdiv%20id%3D%22content%22%3E%20%3Cdiv%20id%3D%22content-header%22%3E%3Ch1%20id%3D%22active-title%22%3E%E3%83%AB%E3%83%BC%E3%83%A0%E3%82%92%E9%81%B8%E6%8A%9E%E3%81%97%E3%81%A6%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84%3C/h1%3E%3C/div%3E%20%3Cdiv%20id%3D%22messages%22%3E%3C/div%3E%20%3C/div%3E%20%3Cscript%3E%20const%20data%20%3D%20%60%20%2B%20JSON.stringify%28results%29%20%2B%20%60%3B%20const%20roomListEl%20%3D%20document.getElementById%28%27room-list%27%29%3B%20const%20messagesEl%20%3D%20document.getElementById%28%27messages%27%29%3B%20const%20activeTitleEl%20%3D%20document.getElementById%28%27active-title%27%29%3B%20const%20rids%20%3D%20Object.keys%28data%29.sort%28%28a%2Cb%29%20%3D%3E%20%28data%5Bb%5D.messages%3F.length%20%7C%7C%200%29%20-%20%28data%5Ba%5D.messages%3F.length%20%7C%7C%200%29%29%3B%20%20function%20renderRooms%28filter%20%3D%20%22%22%29%20%7B%20roomListEl.innerHTML%20%3D%20%22%22%3B%20rids.forEach%28rid%20%3D%3E%20%7B%20const%20r%20%3D%20data%5Brid%5D%3B%20if%20%28filter%20%26%26%20%21r.name.toLowerCase%28%29.includes%28filter.toLowerCase%28%29%29%29%20return%3B%20const%20li%20%3D%20document.createElement%28%27li%27%29%3B%20li.className%20%3D%20%27room-item%27%3B%20li.innerHTML%20%3D%20%27%3Cspan%20class%3D%22room-name%22%3E%27%20%2B%20escapeHtml%28r.name%20%7C%7C%20%27%E7%84%A1%E9%A1%8C%27%29%20%2B%20%27%3C/span%3E%3Cspan%20class%3D%22badge%22%3E%27%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29.toLocaleString%28%29%20%2B%20%27%3C/span%3E%27%3B%20li.onclick%20%3D%20%28%29%20%3D%3E%20selectRoom%28rid%2C%20li%29%3B%20roomListEl.appendChild%28li%29%3B%20%7D%29%3B%20%7D%20%20function%20selectRoom%28rid%2C%20el%29%20%7B%20document.querySelectorAll%28%27.room-item%27%29.forEach%28i%20%3D%3E%20i.classList.remove%28%27active%27%29%29%3B%20if%20%28el%29%20el.classList.add%28%27active%27%29%3B%20const%20r%20%3D%20data%5Brid%5D%3B%20activeTitleEl.innerHTML%20%3D%20escapeHtml%28r.name%20%7C%7C%20%27%E7%84%A1%E9%A1%8C%27%29%20%2B%20%27%20%3Cspan%20style%3D%22font-size%3A12px%3Bcolor%3A%23888%3B%22%3E%28RID%3A%20%27%20%2B%20rid%20%2B%20%27%20/%20%27%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29.toLocaleString%28%29%20%2B%20%27%20%E4%BB%B6%29%3C/span%3E%27%3B%20messagesEl.innerHTML%20%3D%20%22%22%3B%20%28r.messages%20%7C%7C%20%5B%5D%29.forEach%28m%20%3D%3E%20%7B%20const%20div%20%3D%20document.createElement%28%27div%27%29%3B%20div.className%20%3D%20%27message%27%3B%20let%20filesHtml%20%3D%20%27%27%3B%20if%20%28m.files%20%26%26%20m.files.length%29%20%7B%20filesHtml%20%3D%20%27%3Cdiv%20class%3D%22msg-files%22%3E%3Cstrong%3E%E6%B7%BB%E4%BB%98%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%3A%3C/strong%3E%20%27%20%2B%20m.files.map%28f%20%3D%3E%20%27%3Ca%20class%3D%22file-link%22%20href%3D%22%27%20%2B%20%28f.href%20%7C%7C%20%27%23%27%29%20%2B%20%27%22%20target%3D%22_blank%22%3E%27%20%2B%20escapeHtml%28f.name%20%7C%7C%20%27%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%27%29%20%2B%20%27%3C/a%3E%27%29.join%28%27%2C%20%27%29%20%2B%20%27%3C/div%3E%27%3B%20%7D%20div.innerHTML%20%3D%20%27%3Cdiv%20class%3D%22msg-meta%22%3E%3Cspan%20class%3D%22msg-sender%22%3E%27%20%2B%20escapeHtml%28m.sender%20%7C%7C%20%28%27User%20%27%20%2B%20%28m.aid%20%7C%7C%20%27%27%29%29%29%20%2B%20%27%3C/span%3E%3Cspan%3E%27%20%2B%20escapeHtml%28m.time%20%7C%7C%20%27%27%29%20%2B%20%27%20%28idx%3A%20%27%20%2B%20%28m.index%20%7C%7C%20%27%27%29%20%2B%20%27%29%3C/span%3E%3C/div%3E%3Cdiv%20class%3D%22msg-body%22%3E%27%20%2B%20escapeHtml%28m.body%20%7C%7C%20%27%27%29%20%2B%20%27%3C/div%3E%27%20%2B%20filesHtml%3B%20messagesEl.appendChild%28div%29%3B%20%7D%29%3B%20messagesEl.scrollTop%20%3D%200%3B%20%7D%20%20function%20escapeHtml%28str%29%20%7B%20return%20%28str%20%7C%7C%20%27%27%29.replace%28/%26/g%2C%20%27%26amp%3B%27%29.replace%28/%3C/g%2C%20%27%26lt%3B%27%29.replace%28/%3E/g%2C%20%27%26gt%3B%27%29.replace%28/%22/g%2C%20%27%26quot%3B%27%29%3B%20%7D%20document.getElementById%28%27search%27%29.addEventListener%28%27input%27%2C%20e%20%3D%3E%20renderRooms%28e.target.value%29%29%3B%20renderRooms%28%29%3B%20if%20%28rids.length%29%20selectRoom%28rids%5B0%5D%2C%20roomListEl.firstChild%29%3B%20%3C%5C/script%3E%20%3C/body%3E%20%3C/html%3E%60%3B%20%20const%20blobHtml%20%3D%20new%20Blob%28%5BhtmlTemplate%5D%2C%20%7B%20type%3A%20%27text/html%27%20%7D%29%3B%20const%20aHtml%20%3D%20document.createElement%28%27a%27%29%3B%20aHtml.href%20%3D%20URL.createObjectURL%28blobHtml%29%3B%20aHtml.download%20%3D%20%60chatwork_viewer_%24%7BdateStr%7D.html%60%3B%20aHtml.click%28%29%3B%20%20statusTitle.innerText%20%3D%20%27%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E5%AE%8C%E4%BA%86%EF%BC%81%27%3B%20log%28%22%F0%9F%8E%89%20%E5%AE%8C%E4%BA%86%EF%BC%81JSON%E3%81%A8%E3%82%AA%E3%83%95%E3%83%A9%E3%82%A4%E3%83%B3HTML%E3%83%93%E3%83%A5%E3%83%BC%E3%82%A2%E3%81%8C%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E3%81%95%E3%82%8C%E3%81%BE%E3%81%97%E3%81%9F%E3%80%82%22%29%3B%20cancelBtn.innerText%20%3D%20%27%E9%96%89%E3%81%98%E3%82%8B%27%3B%20cancelBtn.onclick%20%3D%20%28%29%20%3D%3E%20modal.remove%28%29%3B%20window.__cw_backup_running%20%3D%20false%3B%20%7D%29%28%29%3B%20" class="bookmarklet-action" onclick="alert('このボタンをブラウザの「ブックマークバー」にドラッグ＆ドロップして登録してください！'); return false;">
-          <span>📦 Chatworkバックアップを登録</span>
-        </a>
-      </div>
-    </div>
-  </section>
-</main>
+<!-- Bottom CTA Stage -->
+<section class="cta-stage">
+  <div class="container">
+    <h2>大切なチャット履歴を、今すぐ手元に残しましょう</h2>
+    <p style="margin: 0 auto 2.5rem auto;">
+      アカウント解約やプラン変更を行う前に、数年分の業務資産を安全にエクスポート。
+    </p>
+    <a href="javascript:%20javascript%3A%28async%20function%28%29%20%7B%20if%20%28window.__cw_backup_running%29%20%7B%20alert%28%22%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E5%87%A6%E7%90%86%E3%81%AF%E6%97%A2%E3%81%AB%E5%AE%9F%E8%A1%8C%E4%B8%AD%E3%81%A7%E3%81%99%E3%80%82%22%29%3B%20return%3B%20%7D%20window.__cw_backup_running%20%3D%20true%3B%20%20const%20token%20%3D%20window.ACCESS_TOKEN%3B%20const%20myid%20%3D%20window.MYID%20%7C%7C%20%28document.cookie.match%28/myid%3D%28%5Cd%2B%29/%29%20%7C%7C%20%5B%5D%29%5B1%5D%20%7C%7C%20%22%22%3B%20%20if%20%28%21token%29%20%7B%20alert%28%22Chatwork%E3%81%AE%E8%AA%8D%E8%A8%BC%E6%83%85%E5%A0%B1%20%28ACCESS_TOKEN%29%20%E3%81%8C%E5%8F%96%E5%BE%97%E3%81%A7%E3%81%8D%E3%81%BE%E3%81%9B%E3%82%93%E3%81%A7%E3%81%97%E3%81%9F%E3%80%82%5Cn%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3%E7%8A%B6%E6%85%8B%E3%82%92%E7%A2%BA%E8%AA%8D%E3%81%97%E3%80%81%E3%83%9A%E3%83%BC%E3%82%B8%E3%82%92%E3%83%AA%E3%83%AD%E3%83%BC%E3%83%89%E3%81%97%E3%81%A6%E5%86%8D%E5%BA%A6%E3%81%8A%E8%A9%A6%E3%81%97%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84%E3%80%82%22%29%3B%20window.__cw_backup_running%20%3D%20false%3B%20return%3B%20%7D%20%20const%20modalId%20%3D%20%27__cw_backup_modal%27%3B%20document.getElementById%28modalId%29%3F.remove%28%29%3B%20%20const%20modal%20%3D%20document.createElement%28%27div%27%29%3B%20modal.id%20%3D%20modalId%3B%20modal.style.cssText%20%3D%20%60%20position%3A%20fixed%3B%20top%3A%200%3B%20left%3A%200%3B%20width%3A%20100vw%3B%20height%3A%20100vh%3B%20background%3A%20rgba%280%2C%200%2C%200%2C%200.55%29%3B%20z-index%3A%20999999%3B%20display%3A%20flex%3B%20align-items%3A%20center%3B%20justify-content%3A%20center%3B%20font-family%3A%20-apple-system%2C%20BlinkMacSystemFont%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%20%60%3B%20%20modal.innerHTML%20%3D%20%60%20%3Cdiv%20style%3D%22background%3A%20%23fff%3B%20width%3A%20520px%3B%20border-radius%3A%2012px%3B%20box-shadow%3A%200%2010px%2030px%20rgba%280%2C0%2C0%2C0.3%29%3B%20overflow%3A%20hidden%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%22%3E%20%3Cdiv%20style%3D%22background%3A%20%2324292e%3B%20color%3A%20%23fff%3B%20padding%3A%2018px%2024px%3B%22%3E%20%3Ch3%20style%3D%22margin%3A%200%200%206px%200%3B%20font-size%3A%2017px%3B%20font-weight%3A%20600%3B%22%3EChatwork%20%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E5%B1%A5%E6%AD%B4%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/h3%3E%20%3Cp%20style%3D%22margin%3A%200%3B%20font-size%3A%2012px%3B%20opacity%3A%200.85%3B%22%3E%E5%85%A8%E3%83%AB%E3%83%BC%E3%83%A0%E3%81%AE%E9%81%8E%E5%8E%BB%E3%83%AD%E3%82%B0%E3%82%92%E6%9C%80%E5%8F%A4%20%28index%201%29%20%E3%81%BE%E3%81%A7%E5%AE%8C%E5%85%A8%E5%8F%96%E5%BE%97%E4%B8%AD...%3C/p%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22padding%3A%2024px%3B%22%3E%20%3Cdiv%20style%3D%22display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20font-size%3A%2013px%3B%20font-weight%3A%20500%3B%20margin-bottom%3A%208px%3B%22%3E%20%3Cspan%20id%3D%22__cw_status_title%22%3E%E6%BA%96%E5%82%99%E4%B8%AD...%3C/span%3E%20%3Cspan%20id%3D%22__cw_status_pct%22%3E0%25%3C/span%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22background%3A%20%23e9ecef%3B%20border-radius%3A%206px%3B%20height%3A%2010px%3B%20overflow%3A%20hidden%3B%20margin-bottom%3A%2016px%3B%22%3E%20%3Cdiv%20id%3D%22__cw_progress_bar%22%20style%3D%22background%3A%20%230366d6%3B%20width%3A%200%25%3B%20height%3A%20100%25%3B%20transition%3A%20width%200.2s%20ease%3B%22%3E%3C/div%3E%20%3C/div%3E%20%3Cdiv%20id%3D%22__cw_log%22%20style%3D%22background%3A%20%23f8f9fa%3B%20border%3A%201px%20solid%20%23e9ecef%3B%20border-radius%3A%206px%3B%20padding%3A%2012px%3B%20height%3A%20160px%3B%20overflow-y%3A%20auto%3B%20font-size%3A%2011.5px%3B%20line-height%3A%201.6%3B%20color%3A%20%23495057%3B%20font-family%3A%20monospace%3B%22%3E%3C/div%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22padding%3A%2014px%2024px%3B%20background%3A%20%23fafbfc%3B%20border-top%3A%201px%20solid%20%23eee%3B%20display%3A%20flex%3B%20justify-content%3A%20flex-end%3B%22%3E%20%3Cbutton%20id%3D%22__cw_btn_cancel%22%20style%3D%22padding%3A%208px%2016px%3B%20border%3A%201px%20solid%20%23ccc%3B%20background%3A%20%23fff%3B%20border-radius%3A%206px%3B%20font-size%3A%2013px%3B%20cursor%3A%20pointer%3B%22%3E%E4%B8%AD%E6%AD%A2%3C/button%3E%20%3C/div%3E%20%3C/div%3E%20%60%3B%20document.body.appendChild%28modal%29%3B%20%20const%20statusTitle%20%3D%20document.getElementById%28%27__cw_status_title%27%29%3B%20const%20statusPct%20%3D%20document.getElementById%28%27__cw_status_pct%27%29%3B%20const%20progressBar%20%3D%20document.getElementById%28%27__cw_progress_bar%27%29%3B%20const%20logEl%20%3D%20document.getElementById%28%27__cw_log%27%29%3B%20const%20cancelBtn%20%3D%20document.getElementById%28%27__cw_btn_cancel%27%29%3B%20%20let%20cancelled%20%3D%20false%3B%20cancelBtn.onclick%20%3D%20%28%29%20%3D%3E%20%7B%20cancelled%20%3D%20true%3B%20log%28%22%E2%9A%A0%EF%B8%8F%20%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E3%81%AB%E3%82%88%E3%82%8A%E4%B8%AD%E6%AD%A2%E3%83%AA%E3%82%AF%E3%82%A8%E3%82%B9%E3%83%88%E3%81%8C%E7%99%BA%E8%A1%8C%E3%81%95%E3%82%8C%E3%81%BE%E3%81%97%E3%81%9F%22%29%3B%20%7D%3B%20%20function%20log%28msg%29%20%7B%20const%20time%20%3D%20new%20Date%28%29.toLocaleTimeString%28%29%3B%20logEl.innerHTML%20%2B%3D%20%60%3Cdiv%3E%5B%24%7Btime%7D%5D%20%24%7Bmsg%7D%3C/div%3E%60%3B%20logEl.scrollTop%20%3D%20logEl.scrollHeight%3B%20%7D%20%20const%20sleep%20%3D%20ms%20%3D%3E%20new%20Promise%28r%20%3D%3E%20setTimeout%28r%2C%20ms%29%29%3B%20%20log%28%22%E3%83%AB%E3%83%BC%E3%83%A0%E4%B8%80%E8%A6%A7%E3%82%92%E3%82%B9%E3%82%AD%E3%83%A3%E3%83%B3%E4%B8%AD...%22%29%3B%20const%20roomMap%20%3D%20new%20Map%28%29%3B%20%20document.querySelectorAll%28%27%5Bdata-rid%5D%27%29.forEach%28el%20%3D%3E%20%7B%20const%20rid%20%3D%20el.getAttribute%28%27data-rid%27%29%3B%20const%20label%20%3D%20el.getAttribute%28%27aria-label%27%29%20%7C%7C%20el.innerText%20%7C%7C%20%27%27%3B%20const%20cleanName%20%3D%20label.replace%28/%5Cs%2B/g%2C%20%27%20%27%29.trim%28%29.slice%280%2C%2050%29%3B%20if%20%28rid%20%26%26%20%21roomMap.has%28rid%29%20%26%26%20cleanName%29%20%7B%20roomMap.set%28rid%2C%20cleanName%29%3B%20%7D%20%7D%29%3B%20%20const%20targetRooms%20%3D%20Array.from%28roomMap.entries%28%29%29.map%28%28%5Brid%2C%20name%5D%29%20%3D%3E%20%28%7B%20rid%2C%20name%20%7D%29%29%3B%20log%28%60%E5%90%88%E8%A8%88%20%24%7BtargetRooms.length%7D%20%E4%BB%B6%E3%81%AE%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%83%AB%E3%83%BC%E3%83%A0%E3%82%92%E6%A4%9C%E5%87%BA%E3%81%97%E3%81%BE%E3%81%97%E3%81%9F%60%29%3B%20%20const%20results%20%3D%20%7B%7D%3B%20const%20totalRooms%20%3D%20targetRooms.length%3B%20%20for%20%28let%20idx%20%3D%200%3B%20idx%20%3C%20totalRooms%3B%20idx%2B%2B%29%20%7B%20if%20%28cancelled%29%20break%3B%20const%20room%20%3D%20targetRooms%5Bidx%5D%3B%20const%20pct%20%3D%20Math.round%28%28%28idx%29%20/%20totalRooms%29%20%2A%20100%29%3B%20statusTitle.innerText%20%3D%20%60%5B%24%7Bidx%20%2B%201%7D/%24%7BtotalRooms%7D%5D%20%24%7Broom.name%7D%60%3B%20statusPct.innerText%20%3D%20%60%24%7Bpct%7D%25%60%3B%20progressBar.style.width%20%3D%20%60%24%7Bpct%7D%25%60%3B%20%20log%28%60%5Cn%E2%96%B6%20%5B%24%7Bidx%20%2B%201%7D/%24%7BtotalRooms%7D%5D%20%E3%80%8C%24%7Broom.name%7D%E3%80%8D%28RID%3A%20%24%7Broom.rid%7D%29%20%E3%82%92%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%81%BF%E4%B8%AD...%60%29%3B%20%20location.hash%20%3D%20%60%23%21rid%24%7Broom.rid%7D%60%3B%20await%20sleep%281500%29%3B%20%20const%20messageMap%20%3D%20new%20Map%28%29%3B%20let%20earliestMid%20%3D%20null%3B%20%20document.querySelectorAll%28%27div%5Bdata-mid%5D%27%29.forEach%28el%20%3D%3E%20%7B%20const%20mid%20%3D%20el.getAttribute%28%27data-mid%27%29%3B%20const%20index%20%3D%20parseInt%28el.getAttribute%28%27data-index%27%29%2C%2010%29%3B%20const%20nameEl%20%3D%20el.querySelector%28%27._speakerName%2C%20%5Bdata-aid%5D%2C%20.roomChat_header%27%29%3B%20const%20timeEl%20%3D%20el.querySelector%28%27time%2C%20%5Bdata-tm%5D%27%29%3B%20const%20bodyEl%20%3D%20el.querySelector%28%27pre%2C%20._messageContent%2C%20.chatTimeLineMessage%27%29%3B%20const%20files%20%3D%20%5B%5D%3B%20el.querySelectorAll%28%27a%5Bhref%2A%3D%22download_file.php%22%5D%27%29.forEach%28a%20%3D%3E%20%7B%20files.push%28%7B%20name%3A%20a.textContent.trim%28%29%2C%20href%3A%20a.href%20%7D%29%3B%20%7D%29%3B%20%20if%20%28mid%29%20%7B%20messageMap.set%28mid%2C%20%7B%20id%3A%20mid%2C%20index%3A%20index%2C%20sender%3A%20nameEl%20%3F%20nameEl.textContent.trim%28%29%20%3A%20%27%27%2C%20time%3A%20timeEl%20%3F%20%28timeEl.getAttribute%28%27datetime%27%29%20%7C%7C%20timeEl.textContent.trim%28%29%29%20%3A%20%27%27%2C%20body%3A%20bodyEl%20%3F%20bodyEl.innerText%20%3A%20el.innerText%2C%20files%3A%20files%20%7D%29%3B%20%7D%20%7D%29%3B%20%20const%20firstMsgEl%20%3D%20document.querySelector%28%27div%5Bdata-mid%5D%5Bdata-index%5D%27%29%3B%20if%20%28firstMsgEl%29%20earliestMid%20%3D%20firstMsgEl.getAttribute%28%27data-mid%27%29%3B%20%20while%20%28earliestMid%20%26%26%20%21cancelled%29%20%7B%20const%20url%20%3D%20%60./gateway/load_old_chat.php%3Fmyid%3D%24%7Bmyid%7D%26_v%3D1.80a%26_av%3D5%26ln%3Dja%26room_id%3D%24%7Broom.rid%7D%26first_chat_id%3D%24%7BearliestMid%7D%26_t%3D%24%7Btoken%7D%60%3B%20let%20data%3B%20try%20%7B%20const%20res%20%3D%20await%20fetch%28url%29%3B%20data%20%3D%20await%20res.json%28%29%3B%20%7D%20catch%20%28e%29%20%7B%20await%20sleep%28500%29%3B%20continue%3B%20%7D%20%20const%20chatList%20%3D%20data%3F.result%3F.chat_list%20%7C%7C%20%5B%5D%3B%20if%20%28chatList.length%20%3D%3D%3D%200%29%20break%3B%20%20for%20%28const%20m%20of%20chatList%29%20%7B%20if%20%28%21messageMap.has%28m.id%29%29%20%7B%20const%20dtStr%20%3D%20m.tm%20%3F%20new%20Date%28m.tm%20%2A%201000%29.toLocaleString%28%27ja-JP%27%29%20%3A%20%27%27%3B%20messageMap.set%28m.id%2C%20%7B%20id%3A%20m.id%2C%20index%3A%20m.index%2C%20aid%3A%20m.aid%2C%20time%3A%20dtStr%2C%20body%3A%20m.msg%20%7C%7C%20%27%27%2C%20raw%3A%20m%20%7D%29%3B%20%7D%20%7D%20%20const%20oldest%20%3D%20chatList%5BchatList.length%20-%201%5D%3B%20if%20%28oldest.index%20%3C%3D%201%29%20break%3B%20if%20%28earliestMid%20%3D%3D%3D%20oldest.id%29%20break%3B%20earliestMid%20%3D%20oldest.id%3B%20await%20sleep%28150%29%3B%20%7D%20%20const%20sortedMessages%20%3D%20Array.from%28messageMap.values%28%29%29.sort%28%28a%2C%20b%29%20%3D%3E%20%28a.index%20%7C%7C%200%29%20-%20%28b.index%20%7C%7C%200%29%29%3B%20log%28%60%20%20%E2%9C%93%20%E5%AE%8C%E4%BA%86%3A%20%24%7BsortedMessages.length%7D%20%E4%BB%B6%20%28%E6%9C%80%E5%8F%A4%20index%3A%20%24%7BsortedMessages%5B0%5D%3F.index%20%7C%7C%20%27-%27%7D%29%60%29%3B%20%20results%5Broom.rid%5D%20%3D%20%7B%20rid%3A%20room.rid%2C%20name%3A%20room.name%2C%20total_count%3A%20sortedMessages.length%2C%20first_index%3A%20sortedMessages%5B0%5D%3F.index%2C%20last_index%3A%20sortedMessages%5BsortedMessages.length%20-%201%5D%3F.index%2C%20messages%3A%20sortedMessages%20%7D%3B%20%7D%20%20progressBar.style.width%20%3D%20%27100%25%27%3B%20statusPct.innerText%20%3D%20%27100%25%27%3B%20statusTitle.innerText%20%3D%20%27%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E6%BA%96%E5%82%99%E4%B8%AD...%27%3B%20log%28%22%5Cn%F0%9F%92%BE%20%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%82%92%E7%94%9F%E6%88%90%E3%81%97%E3%81%A6%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E3%81%97%E3%81%BE%E3%81%99...%22%29%3B%20%20const%20dateStr%20%3D%20new%20Date%28%29.toISOString%28%29.slice%280%2C%2010%29%3B%20%20const%20blobJson%20%3D%20new%20Blob%28%5BJSON.stringify%28results%2C%20null%2C%202%29%5D%2C%20%7B%20type%3A%20%27application/json%27%20%7D%29%3B%20const%20aJson%20%3D%20document.createElement%28%27a%27%29%3B%20aJson.href%20%3D%20URL.createObjectURL%28blobJson%29%3B%20aJson.download%20%3D%20%60chatwork_backup_%24%7BdateStr%7D.json%60%3B%20aJson.click%28%29%3B%20%20const%20totalMsgs%20%3D%20Object.values%28results%29.reduce%28%28acc%2C%20r%29%20%3D%3E%20acc%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29%2C%200%29%3B%20const%20htmlTemplate%20%3D%20%60%3C%21DOCTYPE%20html%3E%20%3Chtml%20lang%3D%22ja%22%3E%20%3Chead%3E%20%3Cmeta%20charset%3D%22utf-8%22%3E%20%3Ctitle%3EChatwork%20%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E5%B1%A5%E6%AD%B4%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/title%3E%20%3Cstyle%3E%20%2A%20%7B%20box-sizing%3A%20border-box%3B%20%7D%20body%20%7B%20font-family%3A%20-apple-system%2C%20BlinkMacSystemFont%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%20margin%3A%200%3B%20display%3A%20flex%3B%20height%3A%20100vh%3B%20background%3A%20%23f5f6f8%3B%20color%3A%20%23333%3B%20%7D%20%23sidebar%20%7B%20width%3A%20340px%3B%20border-right%3A%201px%20solid%20%23ddd%3B%20background%3A%20%23fff%3B%20overflow-y%3A%20auto%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20%7D%20%23sidebar-header%20%7B%20padding%3A%2016px%3B%20border-bottom%3A%201px%20solid%20%23eee%3B%20background%3A%20%2324292e%3B%20color%3A%20%23fff%3B%20%7D%20%23sidebar-header%20h2%20%7B%20margin%3A%200%200%206px%200%3B%20font-size%3A%2016px%3B%20%7D%20%23sidebar-header%20p%20%7B%20margin%3A%200%3B%20font-size%3A%2012px%3B%20opacity%3A%200.8%3B%20%7D%20%23search%20%7B%20padding%3A%2012px%2016px%3B%20border%3A%20none%3B%20border-bottom%3A%201px%20solid%20%23eee%3B%20width%3A%20100%25%3B%20font-size%3A%2013px%3B%20outline%3A%20none%3B%20%7D%20%23room-list%20%7B%20list-style%3A%20none%3B%20padding%3A%200%3B%20margin%3A%200%3B%20overflow-y%3A%20auto%3B%20flex%3A%201%3B%20%7D%20.room-item%20%7B%20padding%3A%2012px%2016px%3B%20border-bottom%3A%201px%20solid%20%23f0f0f0%3B%20cursor%3A%20pointer%3B%20display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20align-items%3A%20center%3B%20%7D%20.room-item%3Ahover%20%7B%20background%3A%20%23f4f8fc%3B%20%7D%20.room-item.active%20%7B%20background%3A%20%23e8f2fc%3B%20font-weight%3A%20bold%3B%20border-left%3A%204px%20solid%20%230066cc%3B%20%7D%20.room-name%20%7B%20font-size%3A%2013px%3B%20color%3A%20%23333%3B%20overflow%3A%20hidden%3B%20text-overflow%3A%20ellipsis%3B%20white-space%3A%20nowrap%3B%20max-width%3A%20210px%3B%20%7D%20.badge%20%7B%20background%3A%20%23e9ecef%3B%20color%3A%20%23495057%3B%20font-size%3A%2011px%3B%20padding%3A%202px%207px%3B%20border-radius%3A%2012px%3B%20%7D%20%23content%20%7B%20flex%3A%201%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20background%3A%20%23fdfdfd%3B%20%7D%20%23content-header%20%7B%20padding%3A%2016px%2024px%3B%20background%3A%20%23fff%3B%20border-bottom%3A%201px%20solid%20%23e1e4e8%3B%20%7D%20%23content-header%20h1%20%7B%20margin%3A%200%3B%20font-size%3A%2017px%3B%20%7D%20%23messages%20%7B%20flex%3A%201%3B%20overflow-y%3A%20auto%3B%20padding%3A%2020px%2024px%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20gap%3A%2010px%3B%20%7D%20.message%20%7B%20background%3A%20%23fff%3B%20border%3A%201px%20solid%20%23e1e4e8%3B%20border-radius%3A%206px%3B%20padding%3A%2012px%2016px%3B%20max-width%3A%20900px%3B%20%7D%20.msg-meta%20%7B%20font-size%3A%2012px%3B%20color%3A%20%236a737d%3B%20margin-bottom%3A%206px%3B%20display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20%7D%20.msg-sender%20%7B%20font-weight%3A%20600%3B%20color%3A%20%2324292e%3B%20%7D%20.msg-body%20%7B%20font-size%3A%2013.5px%3B%20line-height%3A%201.6%3B%20white-space%3A%20pre-wrap%3B%20word-break%3A%20break-word%3B%20%7D%20.msg-files%20%7B%20margin-top%3A%208px%3B%20padding-top%3A%208px%3B%20border-top%3A%201px%20dashed%20%23e1e4e8%3B%20font-size%3A%2012px%3B%20%7D%20.file-link%20%7B%20color%3A%20%230366d6%3B%20text-decoration%3A%20none%3B%20%7D%20%3C/style%3E%20%3C/head%3E%20%3Cbody%3E%20%3Cdiv%20id%3D%22sidebar%22%3E%20%3Cdiv%20id%3D%22sidebar-header%22%3E%20%3Ch2%3EChatwork%20%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/h2%3E%20%3Cp%3E%E5%85%A8%20%24%7BObject.keys%28results%29.length%7D%20%E3%83%AB%E3%83%BC%E3%83%A0%20%28%24%7BtotalMsgs.toLocaleString%28%29%7D%20%E4%BB%B6%29%3C/p%3E%20%3C/div%3E%20%3Cinput%20type%3D%22text%22%20id%3D%22search%22%20placeholder%3D%22%E3%83%AB%E3%83%BC%E3%83%A0%E5%90%8D%E3%82%92%E6%A4%9C%E7%B4%A2...%22%3E%20%3Cul%20id%3D%22room-list%22%3E%3C/ul%3E%20%3C/div%3E%20%3Cdiv%20id%3D%22content%22%3E%20%3Cdiv%20id%3D%22content-header%22%3E%3Ch1%20id%3D%22active-title%22%3E%E3%83%AB%E3%83%BC%E3%83%A0%E3%82%92%E9%81%B8%E6%8A%9E%E3%81%97%E3%81%A6%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84%3C/h1%3E%3C/div%3E%20%3Cdiv%20id%3D%22messages%22%3E%3C/div%3E%20%3C/div%3E%20%3Cscript%3E%20const%20data%20%3D%20%60%20%2B%20JSON.stringify%28results%29%20%2B%20%60%3B%20const%20roomListEl%20%3D%20document.getElementById%28%27room-list%27%29%3B%20const%20messagesEl%20%3D%20document.getElementById%28%27messages%27%29%3B%20const%20activeTitleEl%20%3D%20document.getElementById%28%27active-title%27%29%3B%20const%20rids%20%3D%20Object.keys%28data%29.sort%28%28a%2Cb%29%20%3D%3E%20%28data%5Bb%5D.messages%3F.length%20%7C%7C%200%29%20-%20%28data%5Ba%5D.messages%3F.length%20%7C%7C%200%29%29%3B%20%20function%20renderRooms%28filter%20%3D%20%22%22%29%20%7B%20roomListEl.innerHTML%20%3D%20%22%22%3B%20rids.forEach%28rid%20%3D%3E%20%7B%20const%20r%20%3D%20data%5Brid%5D%3B%20if%20%28filter%20%26%26%20%21r.name.toLowerCase%28%29.includes%28filter.toLowerCase%28%29%29%29%20return%3B%20const%20li%20%3D%20document.createElement%28%27li%27%29%3B%20li.className%20%3D%20%27room-item%27%3B%20li.innerHTML%20%3D%20%27%3Cspan%20class%3D%22room-name%22%3E%27%20%2B%20escapeHtml%28r.name%20%7C%7C%20%27%E7%84%A1%E9%A1%8C%27%29%20%2B%20%27%3C/span%3E%3Cspan%20class%3D%22badge%22%3E%27%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29.toLocaleString%28%29%20%2B%20%27%3C/span%3E%27%3B%20li.onclick%20%3D%20%28%29%20%3D%3E%20selectRoom%28rid%2C%20li%29%3B%20roomListEl.appendChild%28li%29%3B%20%7D%29%3B%20%7D%20%20function%20selectRoom%28rid%2C%20el%29%20%7B%20document.querySelectorAll%28%27.room-item%27%29.forEach%28i%20%3D%3E%20i.classList.remove%28%27active%27%29%29%3B%20if%20%28el%29%20el.classList.add%28%27active%27%29%3B%20const%20r%20%3D%20data%5Brid%5D%3B%20activeTitleEl.innerHTML%20%3D%20escapeHtml%28r.name%20%7C%7C%20%27%E7%84%A1%E9%A1%8C%27%29%20%2B%20%27%20%3Cspan%20style%3D%22font-size%3A12px%3Bcolor%3A%23888%3B%22%3E%28RID%3A%20%27%20%2B%20rid%20%2B%20%27%20/%20%27%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29.toLocaleString%28%29%20%2B%20%27%20%E4%BB%B6%29%3C/span%3E%27%3B%20messagesEl.innerHTML%20%3D%20%22%22%3B%20%28r.messages%20%7C%7C%20%5B%5D%29.forEach%28m%20%3D%3E%20%7B%20const%20div%20%3D%20document.createElement%28%27div%27%29%3B%20div.className%20%3D%20%27message%27%3B%20let%20filesHtml%20%3D%20%27%27%3B%20if%20%28m.files%20%26%26%20m.files.length%29%20%7B%20filesHtml%20%3D%20%27%3Cdiv%20class%3D%22msg-files%22%3E%3Cstrong%3E%E6%B7%BB%E4%BB%98%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%3A%3C/strong%3E%20%27%20%2B%20m.files.map%28f%20%3D%3E%20%27%3Ca%20class%3D%22file-link%22%20href%3D%22%27%20%2B%20%28f.href%20%7C%7C%20%27%23%27%29%20%2B%20%27%22%20target%3D%22_blank%22%3E%27%20%2B%20escapeHtml%28f.name%20%7C%7C%20%27%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%27%29%20%2B%20%27%3C/a%3E%27%29.join%28%27%2C%20%27%29%20%2B%20%27%3C/div%3E%27%3B%20%7D%20div.innerHTML%20%3D%20%27%3Cdiv%20class%3D%22msg-meta%22%3E%3Cspan%20class%3D%22msg-sender%22%3E%27%20%2B%20escapeHtml%28m.sender%20%7C%7C%20%28%27User%20%27%20%2B%20%28m.aid%20%7C%7C%20%27%27%29%29%29%20%2B%20%27%3C/span%3E%3Cspan%3E%27%20%2B%20escapeHtml%28m.time%20%7C%7C%20%27%27%29%20%2B%20%27%20%28idx%3A%20%27%20%2B%20%28m.index%20%7C%7C%20%27%27%29%20%2B%20%27%29%3C/span%3E%3C/div%3E%3Cdiv%20class%3D%22msg-body%22%3E%27%20%2B%20escapeHtml%28m.body%20%7C%7C%20%27%27%29%20%2B%20%27%3C/div%3E%27%20%2B%20filesHtml%3B%20messagesEl.appendChild%28div%29%3B%20%7D%29%3B%20messagesEl.scrollTop%20%3D%200%3B%20%7D%20%20function%20escapeHtml%28str%29%20%7B%20return%20%28str%20%7C%7C%20%27%27%29.replace%28/%26/g%2C%20%27%26amp%3B%27%29.replace%28/%3C/g%2C%20%27%26lt%3B%27%29.replace%28/%3E/g%2C%20%27%26gt%3B%27%29.replace%28/%22/g%2C%20%27%26quot%3B%27%29%3B%20%7D%20document.getElementById%28%27search%27%29.addEventListener%28%27input%27%2C%20e%20%3D%3E%20renderRooms%28e.target.value%29%29%3B%20renderRooms%28%29%3B%20if%20%28rids.length%29%20selectRoom%28rids%5B0%5D%2C%20roomListEl.firstChild%29%3B%20%3C%5C/script%3E%20%3C/body%3E%20%3C/html%3E%60%3B%20%20const%20blobHtml%20%3D%20new%20Blob%28%5BhtmlTemplate%5D%2C%20%7B%20type%3A%20%27text/html%27%20%7D%29%3B%20const%20aHtml%20%3D%20document.createElement%28%27a%27%29%3B%20aHtml.href%20%3D%20URL.createObjectURL%28blobHtml%29%3B%20aHtml.download%20%3D%20%60chatwork_viewer_%24%7BdateStr%7D.html%60%3B%20aHtml.click%28%29%3B%20%20statusTitle.innerText%20%3D%20%27%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E5%AE%8C%E4%BA%86%EF%BC%81%27%3B%20log%28%22%F0%9F%8E%89%20%E5%AE%8C%E4%BA%86%EF%BC%81JSON%E3%81%A8%E3%82%AA%E3%83%95%E3%83%A9%E3%82%A4%E3%83%B3HTML%E3%83%93%E3%83%A5%E3%83%BC%E3%82%A2%E3%81%8C%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E3%81%95%E3%82%8C%E3%81%BE%E3%81%97%E3%81%9F%E3%80%82%22%29%3B%20cancelBtn.innerText%20%3D%20%27%E9%96%89%E3%81%98%E3%82%8B%27%3B%20cancelBtn.onclick%20%3D%20%28%29%20%3D%3E%20modal.remove%28%29%3B%20window.__cw_backup_running%20%3D%20false%3B%20%7D%29%28%29%3B%20" class="btn-drag-bookmarklet" style="margin: 0 auto;">
+      <span class="drag-icon">⋮⋮</span>
+      <span>Chatwork バックアップをブックマークに追加</span>
+    </a>
+  </div>
+</section>
 
 <!-- Footer -->
-<footer>
+<footer class="site-footer">
   <div class="container">
-    <div class="footer-content">
-      <div class="footer-logo">Chatwork Backup Tool</div>
-      <div class="footer-links">
-        <a href="#how-it-works">使い方</a>
-        <a href="#features">機能特長</a>
-        <a href="#faq">FAQ</a>
-        <a href="https://github.com/mkmk/chatwork-backup-tool" target="_blank">GitHub</a>
-      </div>
+    <div class="footer-links">
+      <a href="https://github.com/mkmk/chatwork-backup-tool" target="_blank" rel="noopener" class="footer-link">GitHub Repository</a>
+      <a href="https://github.com/mkmk/chatwork-backup-tool/blob/main/LICENSE" target="_blank" rel="noopener" class="footer-link">MIT License</a>
     </div>
-    <div class="footer-bottom">
-      <p>© 2026 Chatwork Backup Tool / Released under the MIT License</p>
-    </div>
+    <p class="text-sm" style="margin: 0 auto;">
+      本ツールは個人のデータ保護・バックアップ自衛を目的としたオープンソースツールです。Chatwork株式会社とは一切関係ありません。
+    </p>
   </div>
 </footer>
 
-<script>
-  // Copy to clipboard fallback
-  const btnCopy = document.getElementById('btn-copy');
-  if (btnCopy) {
-    btnCopy.onclick = async () => {
-      const code = decodeURIComponent("javascript:%20javascript%3A%28async%20function%28%29%20%7B%20if%20%28window.__cw_backup_running%29%20%7B%20alert%28%22%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E5%87%A6%E7%90%86%E3%81%AF%E6%97%A2%E3%81%AB%E5%AE%9F%E8%A1%8C%E4%B8%AD%E3%81%A7%E3%81%99%E3%80%82%22%29%3B%20return%3B%20%7D%20window.__cw_backup_running%20%3D%20true%3B%20%20const%20token%20%3D%20window.ACCESS_TOKEN%3B%20const%20myid%20%3D%20window.MYID%20%7C%7C%20%28document.cookie.match%28/myid%3D%28%5Cd%2B%29/%29%20%7C%7C%20%5B%5D%29%5B1%5D%20%7C%7C%20%22%22%3B%20%20if%20%28%21token%29%20%7B%20alert%28%22Chatwork%E3%81%AE%E8%AA%8D%E8%A8%BC%E6%83%85%E5%A0%B1%20%28ACCESS_TOKEN%29%20%E3%81%8C%E5%8F%96%E5%BE%97%E3%81%A7%E3%81%8D%E3%81%BE%E3%81%9B%E3%82%93%E3%81%A7%E3%81%97%E3%81%9F%E3%80%82%5Cn%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3%E7%8A%B6%E6%85%8B%E3%82%92%E7%A2%BA%E8%AA%8D%E3%81%97%E3%80%81%E3%83%9A%E3%83%BC%E3%82%B8%E3%82%92%E3%83%AA%E3%83%AD%E3%83%BC%E3%83%89%E3%81%97%E3%81%A6%E5%86%8D%E5%BA%A6%E3%81%8A%E8%A9%A6%E3%81%97%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84%E3%80%82%22%29%3B%20window.__cw_backup_running%20%3D%20false%3B%20return%3B%20%7D%20%20const%20modalId%20%3D%20%27__cw_backup_modal%27%3B%20document.getElementById%28modalId%29%3F.remove%28%29%3B%20%20const%20modal%20%3D%20document.createElement%28%27div%27%29%3B%20modal.id%20%3D%20modalId%3B%20modal.style.cssText%20%3D%20%60%20position%3A%20fixed%3B%20top%3A%200%3B%20left%3A%200%3B%20width%3A%20100vw%3B%20height%3A%20100vh%3B%20background%3A%20rgba%280%2C%200%2C%200%2C%200.55%29%3B%20z-index%3A%20999999%3B%20display%3A%20flex%3B%20align-items%3A%20center%3B%20justify-content%3A%20center%3B%20font-family%3A%20-apple-system%2C%20BlinkMacSystemFont%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%20%60%3B%20%20modal.innerHTML%20%3D%20%60%20%3Cdiv%20style%3D%22background%3A%20%23fff%3B%20width%3A%20520px%3B%20border-radius%3A%2012px%3B%20box-shadow%3A%200%2010px%2030px%20rgba%280%2C0%2C0%2C0.3%29%3B%20overflow%3A%20hidden%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%22%3E%20%3Cdiv%20style%3D%22background%3A%20%2324292e%3B%20color%3A%20%23fff%3B%20padding%3A%2018px%2024px%3B%22%3E%20%3Ch3%20style%3D%22margin%3A%200%200%206px%200%3B%20font-size%3A%2017px%3B%20font-weight%3A%20600%3B%22%3EChatwork%20%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E5%B1%A5%E6%AD%B4%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/h3%3E%20%3Cp%20style%3D%22margin%3A%200%3B%20font-size%3A%2012px%3B%20opacity%3A%200.85%3B%22%3E%E5%85%A8%E3%83%AB%E3%83%BC%E3%83%A0%E3%81%AE%E9%81%8E%E5%8E%BB%E3%83%AD%E3%82%B0%E3%82%92%E6%9C%80%E5%8F%A4%20%28index%201%29%20%E3%81%BE%E3%81%A7%E5%AE%8C%E5%85%A8%E5%8F%96%E5%BE%97%E4%B8%AD...%3C/p%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22padding%3A%2024px%3B%22%3E%20%3Cdiv%20style%3D%22display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20font-size%3A%2013px%3B%20font-weight%3A%20500%3B%20margin-bottom%3A%208px%3B%22%3E%20%3Cspan%20id%3D%22__cw_status_title%22%3E%E6%BA%96%E5%82%99%E4%B8%AD...%3C/span%3E%20%3Cspan%20id%3D%22__cw_status_pct%22%3E0%25%3C/span%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22background%3A%20%23e9ecef%3B%20border-radius%3A%206px%3B%20height%3A%2010px%3B%20overflow%3A%20hidden%3B%20margin-bottom%3A%2016px%3B%22%3E%20%3Cdiv%20id%3D%22__cw_progress_bar%22%20style%3D%22background%3A%20%230366d6%3B%20width%3A%200%25%3B%20height%3A%20100%25%3B%20transition%3A%20width%200.2s%20ease%3B%22%3E%3C/div%3E%20%3C/div%3E%20%3Cdiv%20id%3D%22__cw_log%22%20style%3D%22background%3A%20%23f8f9fa%3B%20border%3A%201px%20solid%20%23e9ecef%3B%20border-radius%3A%206px%3B%20padding%3A%2012px%3B%20height%3A%20160px%3B%20overflow-y%3A%20auto%3B%20font-size%3A%2011.5px%3B%20line-height%3A%201.6%3B%20color%3A%20%23495057%3B%20font-family%3A%20monospace%3B%22%3E%3C/div%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22padding%3A%2014px%2024px%3B%20background%3A%20%23fafbfc%3B%20border-top%3A%201px%20solid%20%23eee%3B%20display%3A%20flex%3B%20justify-content%3A%20flex-end%3B%22%3E%20%3Cbutton%20id%3D%22__cw_btn_cancel%22%20style%3D%22padding%3A%208px%2016px%3B%20border%3A%201px%20solid%20%23ccc%3B%20background%3A%20%23fff%3B%20border-radius%3A%206px%3B%20font-size%3A%2013px%3B%20cursor%3A%20pointer%3B%22%3E%E4%B8%AD%E6%AD%A2%3C/button%3E%20%3C/div%3E%20%3C/div%3E%20%60%3B%20document.body.appendChild%28modal%29%3B%20%20const%20statusTitle%20%3D%20document.getElementById%28%27__cw_status_title%27%29%3B%20const%20statusPct%20%3D%20document.getElementById%28%27__cw_status_pct%27%29%3B%20const%20progressBar%20%3D%20document.getElementById%28%27__cw_progress_bar%27%29%3B%20const%20logEl%20%3D%20document.getElementById%28%27__cw_log%27%29%3B%20const%20cancelBtn%20%3D%20document.getElementById%28%27__cw_btn_cancel%27%29%3B%20%20let%20cancelled%20%3D%20false%3B%20cancelBtn.onclick%20%3D%20%28%29%20%3D%3E%20%7B%20cancelled%20%3D%20true%3B%20log%28%22%E2%9A%A0%EF%B8%8F%20%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E3%81%AB%E3%82%88%E3%82%8A%E4%B8%AD%E6%AD%A2%E3%83%AA%E3%82%AF%E3%82%A8%E3%82%B9%E3%83%88%E3%81%8C%E7%99%BA%E8%A1%8C%E3%81%95%E3%82%8C%E3%81%BE%E3%81%97%E3%81%9F%22%29%3B%20%7D%3B%20%20function%20log%28msg%29%20%7B%20const%20time%20%3D%20new%20Date%28%29.toLocaleTimeString%28%29%3B%20logEl.innerHTML%20%2B%3D%20%60%3Cdiv%3E%5B%24%7Btime%7D%5D%20%24%7Bmsg%7D%3C/div%3E%60%3B%20logEl.scrollTop%20%3D%20logEl.scrollHeight%3B%20%7D%20%20const%20sleep%20%3D%20ms%20%3D%3E%20new%20Promise%28r%20%3D%3E%20setTimeout%28r%2C%20ms%29%29%3B%20%20log%28%22%E3%83%AB%E3%83%BC%E3%83%A0%E4%B8%80%E8%A6%A7%E3%82%92%E3%82%B9%E3%82%AD%E3%83%A3%E3%83%B3%E4%B8%AD...%22%29%3B%20const%20roomMap%20%3D%20new%20Map%28%29%3B%20%20document.querySelectorAll%28%27%5Bdata-rid%5D%27%29.forEach%28el%20%3D%3E%20%7B%20const%20rid%20%3D%20el.getAttribute%28%27data-rid%27%29%3B%20const%20label%20%3D%20el.getAttribute%28%27aria-label%27%29%20%7C%7C%20el.innerText%20%7C%7C%20%27%27%3B%20const%20cleanName%20%3D%20label.replace%28/%5Cs%2B/g%2C%20%27%20%27%29.trim%28%29.slice%280%2C%2050%29%3B%20if%20%28rid%20%26%26%20%21roomMap.has%28rid%29%20%26%26%20cleanName%29%20%7B%20roomMap.set%28rid%2C%20cleanName%29%3B%20%7D%20%7D%29%3B%20%20const%20targetRooms%20%3D%20Array.from%28roomMap.entries%28%29%29.map%28%28%5Brid%2C%20name%5D%29%20%3D%3E%20%28%7B%20rid%2C%20name%20%7D%29%29%3B%20log%28%60%E5%90%88%E8%A8%88%20%24%7BtargetRooms.length%7D%20%E4%BB%B6%E3%81%AE%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%83%AB%E3%83%BC%E3%83%A0%E3%82%92%E6%A4%9C%E5%87%BA%E3%81%97%E3%81%BE%E3%81%97%E3%81%9F%60%29%3B%20%20const%20results%20%3D%20%7B%7D%3B%20const%20totalRooms%20%3D%20targetRooms.length%3B%20%20for%20%28let%20idx%20%3D%200%3B%20idx%20%3C%20totalRooms%3B%20idx%2B%2B%29%20%7B%20if%20%28cancelled%29%20break%3B%20const%20room%20%3D%20targetRooms%5Bidx%5D%3B%20const%20pct%20%3D%20Math.round%28%28%28idx%29%20/%20totalRooms%29%20%2A%20100%29%3B%20statusTitle.innerText%20%3D%20%60%5B%24%7Bidx%20%2B%201%7D/%24%7BtotalRooms%7D%5D%20%24%7Broom.name%7D%60%3B%20statusPct.innerText%20%3D%20%60%24%7Bpct%7D%25%60%3B%20progressBar.style.width%20%3D%20%60%24%7Bpct%7D%25%60%3B%20%20log%28%60%5Cn%E2%96%B6%20%5B%24%7Bidx%20%2B%201%7D/%24%7BtotalRooms%7D%5D%20%E3%80%8C%24%7Broom.name%7D%E3%80%8D%28RID%3A%20%24%7Broom.rid%7D%29%20%E3%82%92%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%81%BF%E4%B8%AD...%60%29%3B%20%20location.hash%20%3D%20%60%23%21rid%24%7Broom.rid%7D%60%3B%20await%20sleep%281500%29%3B%20%20const%20messageMap%20%3D%20new%20Map%28%29%3B%20let%20earliestMid%20%3D%20null%3B%20%20document.querySelectorAll%28%27div%5Bdata-mid%5D%27%29.forEach%28el%20%3D%3E%20%7B%20const%20mid%20%3D%20el.getAttribute%28%27data-mid%27%29%3B%20const%20index%20%3D%20parseInt%28el.getAttribute%28%27data-index%27%29%2C%2010%29%3B%20const%20nameEl%20%3D%20el.querySelector%28%27._speakerName%2C%20%5Bdata-aid%5D%2C%20.roomChat_header%27%29%3B%20const%20timeEl%20%3D%20el.querySelector%28%27time%2C%20%5Bdata-tm%5D%27%29%3B%20const%20bodyEl%20%3D%20el.querySelector%28%27pre%2C%20._messageContent%2C%20.chatTimeLineMessage%27%29%3B%20const%20files%20%3D%20%5B%5D%3B%20el.querySelectorAll%28%27a%5Bhref%2A%3D%22download_file.php%22%5D%27%29.forEach%28a%20%3D%3E%20%7B%20files.push%28%7B%20name%3A%20a.textContent.trim%28%29%2C%20href%3A%20a.href%20%7D%29%3B%20%7D%29%3B%20%20if%20%28mid%29%20%7B%20messageMap.set%28mid%2C%20%7B%20id%3A%20mid%2C%20index%3A%20index%2C%20sender%3A%20nameEl%20%3F%20nameEl.textContent.trim%28%29%20%3A%20%27%27%2C%20time%3A%20timeEl%20%3F%20%28timeEl.getAttribute%28%27datetime%27%29%20%7C%7C%20timeEl.textContent.trim%28%29%29%20%3A%20%27%27%2C%20body%3A%20bodyEl%20%3F%20bodyEl.innerText%20%3A%20el.innerText%2C%20files%3A%20files%20%7D%29%3B%20%7D%20%7D%29%3B%20%20const%20firstMsgEl%20%3D%20document.querySelector%28%27div%5Bdata-mid%5D%5Bdata-index%5D%27%29%3B%20if%20%28firstMsgEl%29%20earliestMid%20%3D%20firstMsgEl.getAttribute%28%27data-mid%27%29%3B%20%20while%20%28earliestMid%20%26%26%20%21cancelled%29%20%7B%20const%20url%20%3D%20%60./gateway/load_old_chat.php%3Fmyid%3D%24%7Bmyid%7D%26_v%3D1.80a%26_av%3D5%26ln%3Dja%26room_id%3D%24%7Broom.rid%7D%26first_chat_id%3D%24%7BearliestMid%7D%26_t%3D%24%7Btoken%7D%60%3B%20let%20data%3B%20try%20%7B%20const%20res%20%3D%20await%20fetch%28url%29%3B%20data%20%3D%20await%20res.json%28%29%3B%20%7D%20catch%20%28e%29%20%7B%20await%20sleep%28500%29%3B%20continue%3B%20%7D%20%20const%20chatList%20%3D%20data%3F.result%3F.chat_list%20%7C%7C%20%5B%5D%3B%20if%20%28chatList.length%20%3D%3D%3D%200%29%20break%3B%20%20for%20%28const%20m%20of%20chatList%29%20%7B%20if%20%28%21messageMap.has%28m.id%29%29%20%7B%20const%20dtStr%20%3D%20m.tm%20%3F%20new%20Date%28m.tm%20%2A%201000%29.toLocaleString%28%27ja-JP%27%29%20%3A%20%27%27%3B%20messageMap.set%28m.id%2C%20%7B%20id%3A%20m.id%2C%20index%3A%20m.index%2C%20aid%3A%20m.aid%2C%20time%3A%20dtStr%2C%20body%3A%20m.msg%20%7C%7C%20%27%27%2C%20raw%3A%20m%20%7D%29%3B%20%7D%20%7D%20%20const%20oldest%20%3D%20chatList%5BchatList.length%20-%201%5D%3B%20if%20%28oldest.index%20%3C%3D%201%29%20break%3B%20if%20%28earliestMid%20%3D%3D%3D%20oldest.id%29%20break%3B%20earliestMid%20%3D%20oldest.id%3B%20await%20sleep%28150%29%3B%20%7D%20%20const%20sortedMessages%20%3D%20Array.from%28messageMap.values%28%29%29.sort%28%28a%2C%20b%29%20%3D%3E%20%28a.index%20%7C%7C%200%29%20-%20%28b.index%20%7C%7C%200%29%29%3B%20log%28%60%20%20%E2%9C%93%20%E5%AE%8C%E4%BA%86%3A%20%24%7BsortedMessages.length%7D%20%E4%BB%B6%20%28%E6%9C%80%E5%8F%A4%20index%3A%20%24%7BsortedMessages%5B0%5D%3F.index%20%7C%7C%20%27-%27%7D%29%60%29%3B%20%20results%5Broom.rid%5D%20%3D%20%7B%20rid%3A%20room.rid%2C%20name%3A%20room.name%2C%20total_count%3A%20sortedMessages.length%2C%20first_index%3A%20sortedMessages%5B0%5D%3F.index%2C%20last_index%3A%20sortedMessages%5BsortedMessages.length%20-%201%5D%3F.index%2C%20messages%3A%20sortedMessages%20%7D%3B%20%7D%20%20progressBar.style.width%20%3D%20%27100%25%27%3B%20statusPct.innerText%20%3D%20%27100%25%27%3B%20statusTitle.innerText%20%3D%20%27%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E6%BA%96%E5%82%99%E4%B8%AD...%27%3B%20log%28%22%5Cn%F0%9F%92%BE%20%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%82%92%E7%94%9F%E6%88%90%E3%81%97%E3%81%A6%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E3%81%97%E3%81%BE%E3%81%99...%22%29%3B%20%20const%20dateStr%20%3D%20new%20Date%28%29.toISOString%28%29.slice%280%2C%2010%29%3B%20%20const%20blobJson%20%3D%20new%20Blob%28%5BJSON.stringify%28results%2C%20null%2C%202%29%5D%2C%20%7B%20type%3A%20%27application/json%27%20%7D%29%3B%20const%20aJson%20%3D%20document.createElement%28%27a%27%29%3B%20aJson.href%20%3D%20URL.createObjectURL%28blobJson%29%3B%20aJson.download%20%3D%20%60chatwork_backup_%24%7BdateStr%7D.json%60%3B%20aJson.click%28%29%3B%20%20const%20totalMsgs%20%3D%20Object.values%28results%29.reduce%28%28acc%2C%20r%29%20%3D%3E%20acc%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29%2C%200%29%3B%20const%20htmlTemplate%20%3D%20%60%3C%21DOCTYPE%20html%3E%20%3Chtml%20lang%3D%22ja%22%3E%20%3Chead%3E%20%3Cmeta%20charset%3D%22utf-8%22%3E%20%3Ctitle%3EChatwork%20%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E5%B1%A5%E6%AD%B4%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/title%3E%20%3Cstyle%3E%20%2A%20%7B%20box-sizing%3A%20border-box%3B%20%7D%20body%20%7B%20font-family%3A%20-apple-system%2C%20BlinkMacSystemFont%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%20margin%3A%200%3B%20display%3A%20flex%3B%20height%3A%20100vh%3B%20background%3A%20%23f5f6f8%3B%20color%3A%20%23333%3B%20%7D%20%23sidebar%20%7B%20width%3A%20340px%3B%20border-right%3A%201px%20solid%20%23ddd%3B%20background%3A%20%23fff%3B%20overflow-y%3A%20auto%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20%7D%20%23sidebar-header%20%7B%20padding%3A%2016px%3B%20border-bottom%3A%201px%20solid%20%23eee%3B%20background%3A%20%2324292e%3B%20color%3A%20%23fff%3B%20%7D%20%23sidebar-header%20h2%20%7B%20margin%3A%200%200%206px%200%3B%20font-size%3A%2016px%3B%20%7D%20%23sidebar-header%20p%20%7B%20margin%3A%200%3B%20font-size%3A%2012px%3B%20opacity%3A%200.8%3B%20%7D%20%23search%20%7B%20padding%3A%2012px%2016px%3B%20border%3A%20none%3B%20border-bottom%3A%201px%20solid%20%23eee%3B%20width%3A%20100%25%3B%20font-size%3A%2013px%3B%20outline%3A%20none%3B%20%7D%20%23room-list%20%7B%20list-style%3A%20none%3B%20padding%3A%200%3B%20margin%3A%200%3B%20overflow-y%3A%20auto%3B%20flex%3A%201%3B%20%7D%20.room-item%20%7B%20padding%3A%2012px%2016px%3B%20border-bottom%3A%201px%20solid%20%23f0f0f0%3B%20cursor%3A%20pointer%3B%20display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20align-items%3A%20center%3B%20%7D%20.room-item%3Ahover%20%7B%20background%3A%20%23f4f8fc%3B%20%7D%20.room-item.active%20%7B%20background%3A%20%23e8f2fc%3B%20font-weight%3A%20bold%3B%20border-left%3A%204px%20solid%20%230066cc%3B%20%7D%20.room-name%20%7B%20font-size%3A%2013px%3B%20color%3A%20%23333%3B%20overflow%3A%20hidden%3B%20text-overflow%3A%20ellipsis%3B%20white-space%3A%20nowrap%3B%20max-width%3A%20210px%3B%20%7D%20.badge%20%7B%20background%3A%20%23e9ecef%3B%20color%3A%20%23495057%3B%20font-size%3A%2011px%3B%20padding%3A%202px%207px%3B%20border-radius%3A%2012px%3B%20%7D%20%23content%20%7B%20flex%3A%201%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20background%3A%20%23fdfdfd%3B%20%7D%20%23content-header%20%7B%20padding%3A%2016px%2024px%3B%20background%3A%20%23fff%3B%20border-bottom%3A%201px%20solid%20%23e1e4e8%3B%20%7D%20%23content-header%20h1%20%7B%20margin%3A%200%3B%20font-size%3A%2017px%3B%20%7D%20%23messages%20%7B%20flex%3A%201%3B%20overflow-y%3A%20auto%3B%20padding%3A%2020px%2024px%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20gap%3A%2010px%3B%20%7D%20.message%20%7B%20background%3A%20%23fff%3B%20border%3A%201px%20solid%20%23e1e4e8%3B%20border-radius%3A%206px%3B%20padding%3A%2012px%2016px%3B%20max-width%3A%20900px%3B%20%7D%20.msg-meta%20%7B%20font-size%3A%2012px%3B%20color%3A%20%236a737d%3B%20margin-bottom%3A%206px%3B%20display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20%7D%20.msg-sender%20%7B%20font-weight%3A%20600%3B%20color%3A%20%2324292e%3B%20%7D%20.msg-body%20%7B%20font-size%3A%2013.5px%3B%20line-height%3A%201.6%3B%20white-space%3A%20pre-wrap%3B%20word-break%3A%20break-word%3B%20%7D%20.msg-files%20%7B%20margin-top%3A%208px%3B%20padding-top%3A%208px%3B%20border-top%3A%201px%20dashed%20%23e1e4e8%3B%20font-size%3A%2012px%3B%20%7D%20.file-link%20%7B%20color%3A%20%230366d6%3B%20text-decoration%3A%20none%3B%20%7D%20%3C/style%3E%20%3C/head%3E%20%3Cbody%3E%20%3Cdiv%20id%3D%22sidebar%22%3E%20%3Cdiv%20id%3D%22sidebar-header%22%3E%20%3Ch2%3EChatwork%20%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/h2%3E%20%3Cp%3E%E5%85%A8%20%24%7BObject.keys%28results%29.length%7D%20%E3%83%AB%E3%83%BC%E3%83%A0%20%28%24%7BtotalMsgs.toLocaleString%28%29%7D%20%E4%BB%B6%29%3C/p%3E%20%3C/div%3E%20%3Cinput%20type%3D%22text%22%20id%3D%22search%22%20placeholder%3D%22%E3%83%AB%E3%83%BC%E3%83%A0%E5%90%8D%E3%82%92%E6%A4%9C%E7%B4%A2...%22%3E%20%3Cul%20id%3D%22room-list%22%3E%3C/ul%3E%20%3C/div%3E%20%3Cdiv%20id%3D%22content%22%3E%20%3Cdiv%20id%3D%22content-header%22%3E%3Ch1%20id%3D%22active-title%22%3E%E3%83%AB%E3%83%BC%E3%83%A0%E3%82%92%E9%81%B8%E6%8A%9E%E3%81%97%E3%81%A6%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84%3C/h1%3E%3C/div%3E%20%3Cdiv%20id%3D%22messages%22%3E%3C/div%3E%20%3C/div%3E%20%3Cscript%3E%20const%20data%20%3D%20%60%20%2B%20JSON.stringify%28results%29%20%2B%20%60%3B%20const%20roomListEl%20%3D%20document.getElementById%28%27room-list%27%29%3B%20const%20messagesEl%20%3D%20document.getElementById%28%27messages%27%29%3B%20const%20activeTitleEl%20%3D%20document.getElementById%28%27active-title%27%29%3B%20const%20rids%20%3D%20Object.keys%28data%29.sort%28%28a%2Cb%29%20%3D%3E%20%28data%5Bb%5D.messages%3F.length%20%7C%7C%200%29%20-%20%28data%5Ba%5D.messages%3F.length%20%7C%7C%200%29%29%3B%20%20function%20renderRooms%28filter%20%3D%20%22%22%29%20%7B%20roomListEl.innerHTML%20%3D%20%22%22%3B%20rids.forEach%28rid%20%3D%3E%20%7B%20const%20r%20%3D%20data%5Brid%5D%3B%20if%20%28filter%20%26%26%20%21r.name.toLowerCase%28%29.includes%28filter.toLowerCase%28%29%29%29%20return%3B%20const%20li%20%3D%20document.createElement%28%27li%27%29%3B%20li.className%20%3D%20%27room-item%27%3B%20li.innerHTML%20%3D%20%27%3Cspan%20class%3D%22room-name%22%3E%27%20%2B%20escapeHtml%28r.name%20%7C%7C%20%27%E7%84%A1%E9%A1%8C%27%29%20%2B%20%27%3C/span%3E%3Cspan%20class%3D%22badge%22%3E%27%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29.toLocaleString%28%29%20%2B%20%27%3C/span%3E%27%3B%20li.onclick%20%3D%20%28%29%20%3D%3E%20selectRoom%28rid%2C%20li%29%3B%20roomListEl.appendChild%28li%29%3B%20%7D%29%3B%20%7D%20%20function%20selectRoom%28rid%2C%20el%29%20%7B%20document.querySelectorAll%28%27.room-item%27%29.forEach%28i%20%3D%3E%20i.classList.remove%28%27active%27%29%29%3B%20if%20%28el%29%20el.classList.add%28%27active%27%29%3B%20const%20r%20%3D%20data%5Brid%5D%3B%20activeTitleEl.innerHTML%20%3D%20escapeHtml%28r.name%20%7C%7C%20%27%E7%84%A1%E9%A1%8C%27%29%20%2B%20%27%20%3Cspan%20style%3D%22font-size%3A12px%3Bcolor%3A%23888%3B%22%3E%28RID%3A%20%27%20%2B%20rid%20%2B%20%27%20/%20%27%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29.toLocaleString%28%29%20%2B%20%27%20%E4%BB%B6%29%3C/span%3E%27%3B%20messagesEl.innerHTML%20%3D%20%22%22%3B%20%28r.messages%20%7C%7C%20%5B%5D%29.forEach%28m%20%3D%3E%20%7B%20const%20div%20%3D%20document.createElement%28%27div%27%29%3B%20div.className%20%3D%20%27message%27%3B%20let%20filesHtml%20%3D%20%27%27%3B%20if%20%28m.files%20%26%26%20m.files.length%29%20%7B%20filesHtml%20%3D%20%27%3Cdiv%20class%3D%22msg-files%22%3E%3Cstrong%3E%E6%B7%BB%E4%BB%98%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%3A%3C/strong%3E%20%27%20%2B%20m.files.map%28f%20%3D%3E%20%27%3Ca%20class%3D%22file-link%22%20href%3D%22%27%20%2B%20%28f.href%20%7C%7C%20%27%23%27%29%20%2B%20%27%22%20target%3D%22_blank%22%3E%27%20%2B%20escapeHtml%28f.name%20%7C%7C%20%27%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%27%29%20%2B%20%27%3C/a%3E%27%29.join%28%27%2C%20%27%29%20%2B%20%27%3C/div%3E%27%3B%20%7D%20div.innerHTML%20%3D%20%27%3Cdiv%20class%3D%22msg-meta%22%3E%3Cspan%20class%3D%22msg-sender%22%3E%27%20%2B%20escapeHtml%28m.sender%20%7C%7C%20%28%27User%20%27%20%2B%20%28m.aid%20%7C%7C%20%27%27%29%29%29%20%2B%20%27%3C/span%3E%3Cspan%3E%27%20%2B%20escapeHtml%28m.time%20%7C%7C%20%27%27%29%20%2B%20%27%20%28idx%3A%20%27%20%2B%20%28m.index%20%7C%7C%20%27%27%29%20%2B%20%27%29%3C/span%3E%3C/div%3E%3Cdiv%20class%3D%22msg-body%22%3E%27%20%2B%20escapeHtml%28m.body%20%7C%7C%20%27%27%29%20%2B%20%27%3C/div%3E%27%20%2B%20filesHtml%3B%20messagesEl.appendChild%28div%29%3B%20%7D%29%3B%20messagesEl.scrollTop%20%3D%200%3B%20%7D%20%20function%20escapeHtml%28str%29%20%7B%20return%20%28str%20%7C%7C%20%27%27%29.replace%28/%26/g%2C%20%27%26amp%3B%27%29.replace%28/%3C/g%2C%20%27%26lt%3B%27%29.replace%28/%3E/g%2C%20%27%26gt%3B%27%29.replace%28/%22/g%2C%20%27%26quot%3B%27%29%3B%20%7D%20document.getElementById%28%27search%27%29.addEventListener%28%27input%27%2C%20e%20%3D%3E%20renderRooms%28e.target.value%29%29%3B%20renderRooms%28%29%3B%20if%20%28rids.length%29%20selectRoom%28rids%5B0%5D%2C%20roomListEl.firstChild%29%3B%20%3C%5C/script%3E%20%3C/body%3E%20%3C/html%3E%60%3B%20%20const%20blobHtml%20%3D%20new%20Blob%28%5BhtmlTemplate%5D%2C%20%7B%20type%3A%20%27text/html%27%20%7D%29%3B%20const%20aHtml%20%3D%20document.createElement%28%27a%27%29%3B%20aHtml.href%20%3D%20URL.createObjectURL%28blobHtml%29%3B%20aHtml.download%20%3D%20%60chatwork_viewer_%24%7BdateStr%7D.html%60%3B%20aHtml.click%28%29%3B%20%20statusTitle.innerText%20%3D%20%27%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E5%AE%8C%E4%BA%86%EF%BC%81%27%3B%20log%28%22%F0%9F%8E%89%20%E5%AE%8C%E4%BA%86%EF%BC%81JSON%E3%81%A8%E3%82%AA%E3%83%95%E3%83%A9%E3%82%A4%E3%83%B3HTML%E3%83%93%E3%83%A5%E3%83%BC%E3%82%A2%E3%81%8C%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E3%81%95%E3%82%8C%E3%81%BE%E3%81%97%E3%81%9F%E3%80%82%22%29%3B%20cancelBtn.innerText%20%3D%20%27%E9%96%89%E3%81%98%E3%82%8B%27%3B%20cancelBtn.onclick%20%3D%20%28%29%20%3D%3E%20modal.remove%28%29%3B%20window.__cw_backup_running%20%3D%20false%3B%20%7D%29%28%29%3B%20");
-      try {
-        await navigator.clipboard.writeText(code);
-        btnCopy.innerText = "✓ コピーしました！";
-        setTimeout(() => { btnCopy.innerText = "コードをコピーして手動登録"; }, 2500);
-      } catch (err) {
-        alert("コードの自動コピーに失敗しました。ボタンを直接ドラッグしてください。");
-      }
-    };
-  }
-</script>
+<!-- Toast Notification -->
+<div class="toast" id="toast">
+  <span>✓</span>
+  <span>ブックマークレットのコードをクリップボードにコピーしました！</span>
+</div>
 
+<script>
+  // Scrolled Header Separation
+  const header = document.getElementById('site-header');
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 20) {
+      header.classList.add('scrolled');
+    } else {
+      header.classList.remove('scrolled');
+    }
+  });
+
+  // Copy Code to Clipboard
+  const copyBtn = document.getElementById('copy-btn');
+  const toast = document.getElementById('toast');
+  const bookmarkletCode = `javascript:%20javascript%3A%28async%20function%28%29%20%7B%20if%20%28window.__cw_backup_running%29%20%7B%20alert%28%22%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E5%87%A6%E7%90%86%E3%81%AF%E6%97%A2%E3%81%AB%E5%AE%9F%E8%A1%8C%E4%B8%AD%E3%81%A7%E3%81%99%E3%80%82%22%29%3B%20return%3B%20%7D%20window.__cw_backup_running%20%3D%20true%3B%20%20const%20token%20%3D%20window.ACCESS_TOKEN%3B%20const%20myid%20%3D%20window.MYID%20%7C%7C%20%28document.cookie.match%28/myid%3D%28%5Cd%2B%29/%29%20%7C%7C%20%5B%5D%29%5B1%5D%20%7C%7C%20%22%22%3B%20%20if%20%28%21token%29%20%7B%20alert%28%22Chatwork%E3%81%AE%E8%AA%8D%E8%A8%BC%E6%83%85%E5%A0%B1%20%28ACCESS_TOKEN%29%20%E3%81%8C%E5%8F%96%E5%BE%97%E3%81%A7%E3%81%8D%E3%81%BE%E3%81%9B%E3%82%93%E3%81%A7%E3%81%97%E3%81%9F%E3%80%82%5Cn%E3%83%AD%E3%82%B0%E3%82%A4%E3%83%B3%E7%8A%B6%E6%85%8B%E3%82%92%E7%A2%BA%E8%AA%8D%E3%81%97%E3%80%81%E3%83%9A%E3%83%BC%E3%82%B8%E3%82%92%E3%83%AA%E3%83%AD%E3%83%BC%E3%83%89%E3%81%97%E3%81%A6%E5%86%8D%E5%BA%A6%E3%81%8A%E8%A9%A6%E3%81%97%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84%E3%80%82%22%29%3B%20window.__cw_backup_running%20%3D%20false%3B%20return%3B%20%7D%20%20const%20modalId%20%3D%20%27__cw_backup_modal%27%3B%20document.getElementById%28modalId%29%3F.remove%28%29%3B%20%20const%20modal%20%3D%20document.createElement%28%27div%27%29%3B%20modal.id%20%3D%20modalId%3B%20modal.style.cssText%20%3D%20%60%20position%3A%20fixed%3B%20top%3A%200%3B%20left%3A%200%3B%20width%3A%20100vw%3B%20height%3A%20100vh%3B%20background%3A%20rgba%280%2C%200%2C%200%2C%200.55%29%3B%20z-index%3A%20999999%3B%20display%3A%20flex%3B%20align-items%3A%20center%3B%20justify-content%3A%20center%3B%20font-family%3A%20-apple-system%2C%20BlinkMacSystemFont%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%20%60%3B%20%20modal.innerHTML%20%3D%20%60%20%3Cdiv%20style%3D%22background%3A%20%23fff%3B%20width%3A%20520px%3B%20border-radius%3A%2012px%3B%20box-shadow%3A%200%2010px%2030px%20rgba%280%2C0%2C0%2C0.3%29%3B%20overflow%3A%20hidden%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%22%3E%20%3Cdiv%20style%3D%22background%3A%20%2324292e%3B%20color%3A%20%23fff%3B%20padding%3A%2018px%2024px%3B%22%3E%20%3Ch3%20style%3D%22margin%3A%200%200%206px%200%3B%20font-size%3A%2017px%3B%20font-weight%3A%20600%3B%22%3EChatwork%20%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E5%B1%A5%E6%AD%B4%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/h3%3E%20%3Cp%20style%3D%22margin%3A%200%3B%20font-size%3A%2012px%3B%20opacity%3A%200.85%3B%22%3E%E5%85%A8%E3%83%AB%E3%83%BC%E3%83%A0%E3%81%AE%E9%81%8E%E5%8E%BB%E3%83%AD%E3%82%B0%E3%82%92%E6%9C%80%E5%8F%A4%20%28index%201%29%20%E3%81%BE%E3%81%A7%E5%AE%8C%E5%85%A8%E5%8F%96%E5%BE%97%E4%B8%AD...%3C/p%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22padding%3A%2024px%3B%22%3E%20%3Cdiv%20style%3D%22display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20font-size%3A%2013px%3B%20font-weight%3A%20500%3B%20margin-bottom%3A%208px%3B%22%3E%20%3Cspan%20id%3D%22__cw_status_title%22%3E%E6%BA%96%E5%82%99%E4%B8%AD...%3C/span%3E%20%3Cspan%20id%3D%22__cw_status_pct%22%3E0%25%3C/span%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22background%3A%20%23e9ecef%3B%20border-radius%3A%206px%3B%20height%3A%2010px%3B%20overflow%3A%20hidden%3B%20margin-bottom%3A%2016px%3B%22%3E%20%3Cdiv%20id%3D%22__cw_progress_bar%22%20style%3D%22background%3A%20%230366d6%3B%20width%3A%200%25%3B%20height%3A%20100%25%3B%20transition%3A%20width%200.2s%20ease%3B%22%3E%3C/div%3E%20%3C/div%3E%20%3Cdiv%20id%3D%22__cw_log%22%20style%3D%22background%3A%20%23f8f9fa%3B%20border%3A%201px%20solid%20%23e9ecef%3B%20border-radius%3A%206px%3B%20padding%3A%2012px%3B%20height%3A%20160px%3B%20overflow-y%3A%20auto%3B%20font-size%3A%2011.5px%3B%20line-height%3A%201.6%3B%20color%3A%20%23495057%3B%20font-family%3A%20monospace%3B%22%3E%3C/div%3E%20%3C/div%3E%20%3Cdiv%20style%3D%22padding%3A%2014px%2024px%3B%20background%3A%20%23fafbfc%3B%20border-top%3A%201px%20solid%20%23eee%3B%20display%3A%20flex%3B%20justify-content%3A%20flex-end%3B%22%3E%20%3Cbutton%20id%3D%22__cw_btn_cancel%22%20style%3D%22padding%3A%208px%2016px%3B%20border%3A%201px%20solid%20%23ccc%3B%20background%3A%20%23fff%3B%20border-radius%3A%206px%3B%20font-size%3A%2013px%3B%20cursor%3A%20pointer%3B%22%3E%E4%B8%AD%E6%AD%A2%3C/button%3E%20%3C/div%3E%20%3C/div%3E%20%60%3B%20document.body.appendChild%28modal%29%3B%20%20const%20statusTitle%20%3D%20document.getElementById%28%27__cw_status_title%27%29%3B%20const%20statusPct%20%3D%20document.getElementById%28%27__cw_status_pct%27%29%3B%20const%20progressBar%20%3D%20document.getElementById%28%27__cw_progress_bar%27%29%3B%20const%20logEl%20%3D%20document.getElementById%28%27__cw_log%27%29%3B%20const%20cancelBtn%20%3D%20document.getElementById%28%27__cw_btn_cancel%27%29%3B%20%20let%20cancelled%20%3D%20false%3B%20cancelBtn.onclick%20%3D%20%28%29%20%3D%3E%20%7B%20cancelled%20%3D%20true%3B%20log%28%22%E2%9A%A0%EF%B8%8F%20%E3%83%A6%E3%83%BC%E3%82%B6%E3%83%BC%E3%81%AB%E3%82%88%E3%82%8A%E4%B8%AD%E6%AD%A2%E3%83%AA%E3%82%AF%E3%82%A8%E3%82%B9%E3%83%88%E3%81%8C%E7%99%BA%E8%A1%8C%E3%81%95%E3%82%8C%E3%81%BE%E3%81%97%E3%81%9F%22%29%3B%20%7D%3B%20%20function%20log%28msg%29%20%7B%20const%20time%20%3D%20new%20Date%28%29.toLocaleTimeString%28%29%3B%20logEl.innerHTML%20%2B%3D%20%60%3Cdiv%3E%5B%24%7Btime%7D%5D%20%24%7Bmsg%7D%3C/div%3E%60%3B%20logEl.scrollTop%20%3D%20logEl.scrollHeight%3B%20%7D%20%20const%20sleep%20%3D%20ms%20%3D%3E%20new%20Promise%28r%20%3D%3E%20setTimeout%28r%2C%20ms%29%29%3B%20%20log%28%22%E3%83%AB%E3%83%BC%E3%83%A0%E4%B8%80%E8%A6%A7%E3%82%92%E3%82%B9%E3%82%AD%E3%83%A3%E3%83%B3%E4%B8%AD...%22%29%3B%20const%20roomMap%20%3D%20new%20Map%28%29%3B%20%20document.querySelectorAll%28%27%5Bdata-rid%5D%27%29.forEach%28el%20%3D%3E%20%7B%20const%20rid%20%3D%20el.getAttribute%28%27data-rid%27%29%3B%20const%20label%20%3D%20el.getAttribute%28%27aria-label%27%29%20%7C%7C%20el.innerText%20%7C%7C%20%27%27%3B%20const%20cleanName%20%3D%20label.replace%28/%5Cs%2B/g%2C%20%27%20%27%29.trim%28%29.slice%280%2C%2050%29%3B%20if%20%28rid%20%26%26%20%21roomMap.has%28rid%29%20%26%26%20cleanName%29%20%7B%20roomMap.set%28rid%2C%20cleanName%29%3B%20%7D%20%7D%29%3B%20%20const%20targetRooms%20%3D%20Array.from%28roomMap.entries%28%29%29.map%28%28%5Brid%2C%20name%5D%29%20%3D%3E%20%28%7B%20rid%2C%20name%20%7D%29%29%3B%20log%28%60%E5%90%88%E8%A8%88%20%24%7BtargetRooms.length%7D%20%E4%BB%B6%E3%81%AE%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E3%83%AB%E3%83%BC%E3%83%A0%E3%82%92%E6%A4%9C%E5%87%BA%E3%81%97%E3%81%BE%E3%81%97%E3%81%9F%60%29%3B%20%20const%20results%20%3D%20%7B%7D%3B%20const%20totalRooms%20%3D%20targetRooms.length%3B%20%20for%20%28let%20idx%20%3D%200%3B%20idx%20%3C%20totalRooms%3B%20idx%2B%2B%29%20%7B%20if%20%28cancelled%29%20break%3B%20const%20room%20%3D%20targetRooms%5Bidx%5D%3B%20const%20pct%20%3D%20Math.round%28%28%28idx%29%20/%20totalRooms%29%20%2A%20100%29%3B%20statusTitle.innerText%20%3D%20%60%5B%24%7Bidx%20%2B%201%7D/%24%7BtotalRooms%7D%5D%20%24%7Broom.name%7D%60%3B%20statusPct.innerText%20%3D%20%60%24%7Bpct%7D%25%60%3B%20progressBar.style.width%20%3D%20%60%24%7Bpct%7D%25%60%3B%20%20log%28%60%5Cn%E2%96%B6%20%5B%24%7Bidx%20%2B%201%7D/%24%7BtotalRooms%7D%5D%20%E3%80%8C%24%7Broom.name%7D%E3%80%8D%28RID%3A%20%24%7Broom.rid%7D%29%20%E3%82%92%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%81%BF%E4%B8%AD...%60%29%3B%20%20location.hash%20%3D%20%60%23%21rid%24%7Broom.rid%7D%60%3B%20await%20sleep%281500%29%3B%20%20const%20messageMap%20%3D%20new%20Map%28%29%3B%20let%20earliestMid%20%3D%20null%3B%20%20document.querySelectorAll%28%27div%5Bdata-mid%5D%27%29.forEach%28el%20%3D%3E%20%7B%20const%20mid%20%3D%20el.getAttribute%28%27data-mid%27%29%3B%20const%20index%20%3D%20parseInt%28el.getAttribute%28%27data-index%27%29%2C%2010%29%3B%20const%20nameEl%20%3D%20el.querySelector%28%27._speakerName%2C%20%5Bdata-aid%5D%2C%20.roomChat_header%27%29%3B%20const%20timeEl%20%3D%20el.querySelector%28%27time%2C%20%5Bdata-tm%5D%27%29%3B%20const%20bodyEl%20%3D%20el.querySelector%28%27pre%2C%20._messageContent%2C%20.chatTimeLineMessage%27%29%3B%20const%20files%20%3D%20%5B%5D%3B%20el.querySelectorAll%28%27a%5Bhref%2A%3D%22download_file.php%22%5D%27%29.forEach%28a%20%3D%3E%20%7B%20files.push%28%7B%20name%3A%20a.textContent.trim%28%29%2C%20href%3A%20a.href%20%7D%29%3B%20%7D%29%3B%20%20if%20%28mid%29%20%7B%20messageMap.set%28mid%2C%20%7B%20id%3A%20mid%2C%20index%3A%20index%2C%20sender%3A%20nameEl%20%3F%20nameEl.textContent.trim%28%29%20%3A%20%27%27%2C%20time%3A%20timeEl%20%3F%20%28timeEl.getAttribute%28%27datetime%27%29%20%7C%7C%20timeEl.textContent.trim%28%29%29%20%3A%20%27%27%2C%20body%3A%20bodyEl%20%3F%20bodyEl.innerText%20%3A%20el.innerText%2C%20files%3A%20files%20%7D%29%3B%20%7D%20%7D%29%3B%20%20const%20firstMsgEl%20%3D%20document.querySelector%28%27div%5Bdata-mid%5D%5Bdata-index%5D%27%29%3B%20if%20%28firstMsgEl%29%20earliestMid%20%3D%20firstMsgEl.getAttribute%28%27data-mid%27%29%3B%20%20while%20%28earliestMid%20%26%26%20%21cancelled%29%20%7B%20const%20url%20%3D%20%60./gateway/load_old_chat.php%3Fmyid%3D%24%7Bmyid%7D%26_v%3D1.80a%26_av%3D5%26ln%3Dja%26room_id%3D%24%7Broom.rid%7D%26first_chat_id%3D%24%7BearliestMid%7D%26_t%3D%24%7Btoken%7D%60%3B%20let%20data%3B%20try%20%7B%20const%20res%20%3D%20await%20fetch%28url%29%3B%20data%20%3D%20await%20res.json%28%29%3B%20%7D%20catch%20%28e%29%20%7B%20await%20sleep%28500%29%3B%20continue%3B%20%7D%20%20const%20chatList%20%3D%20data%3F.result%3F.chat_list%20%7C%7C%20%5B%5D%3B%20if%20%28chatList.length%20%3D%3D%3D%200%29%20break%3B%20%20for%20%28const%20m%20of%20chatList%29%20%7B%20if%20%28%21messageMap.has%28m.id%29%29%20%7B%20const%20dtStr%20%3D%20m.tm%20%3F%20new%20Date%28m.tm%20%2A%201000%29.toLocaleString%28%27ja-JP%27%29%20%3A%20%27%27%3B%20messageMap.set%28m.id%2C%20%7B%20id%3A%20m.id%2C%20index%3A%20m.index%2C%20aid%3A%20m.aid%2C%20time%3A%20dtStr%2C%20body%3A%20m.msg%20%7C%7C%20%27%27%2C%20raw%3A%20m%20%7D%29%3B%20%7D%20%7D%20%20const%20oldest%20%3D%20chatList%5BchatList.length%20-%201%5D%3B%20if%20%28oldest.index%20%3C%3D%201%29%20break%3B%20if%20%28earliestMid%20%3D%3D%3D%20oldest.id%29%20break%3B%20earliestMid%20%3D%20oldest.id%3B%20await%20sleep%28150%29%3B%20%7D%20%20const%20sortedMessages%20%3D%20Array.from%28messageMap.values%28%29%29.sort%28%28a%2C%20b%29%20%3D%3E%20%28a.index%20%7C%7C%200%29%20-%20%28b.index%20%7C%7C%200%29%29%3B%20log%28%60%20%20%E2%9C%93%20%E5%AE%8C%E4%BA%86%3A%20%24%7BsortedMessages.length%7D%20%E4%BB%B6%20%28%E6%9C%80%E5%8F%A4%20index%3A%20%24%7BsortedMessages%5B0%5D%3F.index%20%7C%7C%20%27-%27%7D%29%60%29%3B%20%20results%5Broom.rid%5D%20%3D%20%7B%20rid%3A%20room.rid%2C%20name%3A%20room.name%2C%20total_count%3A%20sortedMessages.length%2C%20first_index%3A%20sortedMessages%5B0%5D%3F.index%2C%20last_index%3A%20sortedMessages%5BsortedMessages.length%20-%201%5D%3F.index%2C%20messages%3A%20sortedMessages%20%7D%3B%20%7D%20%20progressBar.style.width%20%3D%20%27100%25%27%3B%20statusPct.innerText%20%3D%20%27100%25%27%3B%20statusTitle.innerText%20%3D%20%27%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E6%BA%96%E5%82%99%E4%B8%AD...%27%3B%20log%28%22%5Cn%F0%9F%92%BE%20%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%82%92%E7%94%9F%E6%88%90%E3%81%97%E3%81%A6%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E3%81%97%E3%81%BE%E3%81%99...%22%29%3B%20%20const%20dateStr%20%3D%20new%20Date%28%29.toISOString%28%29.slice%280%2C%2010%29%3B%20%20const%20blobJson%20%3D%20new%20Blob%28%5BJSON.stringify%28results%2C%20null%2C%202%29%5D%2C%20%7B%20type%3A%20%27application/json%27%20%7D%29%3B%20const%20aJson%20%3D%20document.createElement%28%27a%27%29%3B%20aJson.href%20%3D%20URL.createObjectURL%28blobJson%29%3B%20aJson.download%20%3D%20%60chatwork_backup_%24%7BdateStr%7D.json%60%3B%20aJson.click%28%29%3B%20%20const%20totalMsgs%20%3D%20Object.values%28results%29.reduce%28%28acc%2C%20r%29%20%3D%3E%20acc%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29%2C%200%29%3B%20const%20htmlTemplate%20%3D%20%60%3C%21DOCTYPE%20html%3E%20%3Chtml%20lang%3D%22ja%22%3E%20%3Chead%3E%20%3Cmeta%20charset%3D%22utf-8%22%3E%20%3Ctitle%3EChatwork%20%E3%83%81%E3%83%A3%E3%83%83%E3%83%88%E5%B1%A5%E6%AD%B4%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/title%3E%20%3Cstyle%3E%20%2A%20%7B%20box-sizing%3A%20border-box%3B%20%7D%20body%20%7B%20font-family%3A%20-apple-system%2C%20BlinkMacSystemFont%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%20margin%3A%200%3B%20display%3A%20flex%3B%20height%3A%20100vh%3B%20background%3A%20%23f5f6f8%3B%20color%3A%20%23333%3B%20%7D%20%23sidebar%20%7B%20width%3A%20340px%3B%20border-right%3A%201px%20solid%20%23ddd%3B%20background%3A%20%23fff%3B%20overflow-y%3A%20auto%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20%7D%20%23sidebar-header%20%7B%20padding%3A%2016px%3B%20border-bottom%3A%201px%20solid%20%23eee%3B%20background%3A%20%2324292e%3B%20color%3A%20%23fff%3B%20%7D%20%23sidebar-header%20h2%20%7B%20margin%3A%200%200%206px%200%3B%20font-size%3A%2016px%3B%20%7D%20%23sidebar-header%20p%20%7B%20margin%3A%200%3B%20font-size%3A%2012px%3B%20opacity%3A%200.8%3B%20%7D%20%23search%20%7B%20padding%3A%2012px%2016px%3B%20border%3A%20none%3B%20border-bottom%3A%201px%20solid%20%23eee%3B%20width%3A%20100%25%3B%20font-size%3A%2013px%3B%20outline%3A%20none%3B%20%7D%20%23room-list%20%7B%20list-style%3A%20none%3B%20padding%3A%200%3B%20margin%3A%200%3B%20overflow-y%3A%20auto%3B%20flex%3A%201%3B%20%7D%20.room-item%20%7B%20padding%3A%2012px%2016px%3B%20border-bottom%3A%201px%20solid%20%23f0f0f0%3B%20cursor%3A%20pointer%3B%20display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20align-items%3A%20center%3B%20%7D%20.room-item%3Ahover%20%7B%20background%3A%20%23f4f8fc%3B%20%7D%20.room-item.active%20%7B%20background%3A%20%23e8f2fc%3B%20font-weight%3A%20bold%3B%20border-left%3A%204px%20solid%20%230066cc%3B%20%7D%20.room-name%20%7B%20font-size%3A%2013px%3B%20color%3A%20%23333%3B%20overflow%3A%20hidden%3B%20text-overflow%3A%20ellipsis%3B%20white-space%3A%20nowrap%3B%20max-width%3A%20210px%3B%20%7D%20.badge%20%7B%20background%3A%20%23e9ecef%3B%20color%3A%20%23495057%3B%20font-size%3A%2011px%3B%20padding%3A%202px%207px%3B%20border-radius%3A%2012px%3B%20%7D%20%23content%20%7B%20flex%3A%201%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20background%3A%20%23fdfdfd%3B%20%7D%20%23content-header%20%7B%20padding%3A%2016px%2024px%3B%20background%3A%20%23fff%3B%20border-bottom%3A%201px%20solid%20%23e1e4e8%3B%20%7D%20%23content-header%20h1%20%7B%20margin%3A%200%3B%20font-size%3A%2017px%3B%20%7D%20%23messages%20%7B%20flex%3A%201%3B%20overflow-y%3A%20auto%3B%20padding%3A%2020px%2024px%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20gap%3A%2010px%3B%20%7D%20.message%20%7B%20background%3A%20%23fff%3B%20border%3A%201px%20solid%20%23e1e4e8%3B%20border-radius%3A%206px%3B%20padding%3A%2012px%2016px%3B%20max-width%3A%20900px%3B%20%7D%20.msg-meta%20%7B%20font-size%3A%2012px%3B%20color%3A%20%236a737d%3B%20margin-bottom%3A%206px%3B%20display%3A%20flex%3B%20justify-content%3A%20space-between%3B%20%7D%20.msg-sender%20%7B%20font-weight%3A%20600%3B%20color%3A%20%2324292e%3B%20%7D%20.msg-body%20%7B%20font-size%3A%2013.5px%3B%20line-height%3A%201.6%3B%20white-space%3A%20pre-wrap%3B%20word-break%3A%20break-word%3B%20%7D%20.msg-files%20%7B%20margin-top%3A%208px%3B%20padding-top%3A%208px%3B%20border-top%3A%201px%20dashed%20%23e1e4e8%3B%20font-size%3A%2012px%3B%20%7D%20.file-link%20%7B%20color%3A%20%230366d6%3B%20text-decoration%3A%20none%3B%20%7D%20%3C/style%3E%20%3C/head%3E%20%3Cbody%3E%20%3Cdiv%20id%3D%22sidebar%22%3E%20%3Cdiv%20id%3D%22sidebar-header%22%3E%20%3Ch2%3EChatwork%20%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%3C/h2%3E%20%3Cp%3E%E5%85%A8%20%24%7BObject.keys%28results%29.length%7D%20%E3%83%AB%E3%83%BC%E3%83%A0%20%28%24%7BtotalMsgs.toLocaleString%28%29%7D%20%E4%BB%B6%29%3C/p%3E%20%3C/div%3E%20%3Cinput%20type%3D%22text%22%20id%3D%22search%22%20placeholder%3D%22%E3%83%AB%E3%83%BC%E3%83%A0%E5%90%8D%E3%82%92%E6%A4%9C%E7%B4%A2...%22%3E%20%3Cul%20id%3D%22room-list%22%3E%3C/ul%3E%20%3C/div%3E%20%3Cdiv%20id%3D%22content%22%3E%20%3Cdiv%20id%3D%22content-header%22%3E%3Ch1%20id%3D%22active-title%22%3E%E3%83%AB%E3%83%BC%E3%83%A0%E3%82%92%E9%81%B8%E6%8A%9E%E3%81%97%E3%81%A6%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84%3C/h1%3E%3C/div%3E%20%3Cdiv%20id%3D%22messages%22%3E%3C/div%3E%20%3C/div%3E%20%3Cscript%3E%20const%20data%20%3D%20%60%20%2B%20JSON.stringify%28results%29%20%2B%20%60%3B%20const%20roomListEl%20%3D%20document.getElementById%28%27room-list%27%29%3B%20const%20messagesEl%20%3D%20document.getElementById%28%27messages%27%29%3B%20const%20activeTitleEl%20%3D%20document.getElementById%28%27active-title%27%29%3B%20const%20rids%20%3D%20Object.keys%28data%29.sort%28%28a%2Cb%29%20%3D%3E%20%28data%5Bb%5D.messages%3F.length%20%7C%7C%200%29%20-%20%28data%5Ba%5D.messages%3F.length%20%7C%7C%200%29%29%3B%20%20function%20renderRooms%28filter%20%3D%20%22%22%29%20%7B%20roomListEl.innerHTML%20%3D%20%22%22%3B%20rids.forEach%28rid%20%3D%3E%20%7B%20const%20r%20%3D%20data%5Brid%5D%3B%20if%20%28filter%20%26%26%20%21r.name.toLowerCase%28%29.includes%28filter.toLowerCase%28%29%29%29%20return%3B%20const%20li%20%3D%20document.createElement%28%27li%27%29%3B%20li.className%20%3D%20%27room-item%27%3B%20li.innerHTML%20%3D%20%27%3Cspan%20class%3D%22room-name%22%3E%27%20%2B%20escapeHtml%28r.name%20%7C%7C%20%27%E7%84%A1%E9%A1%8C%27%29%20%2B%20%27%3C/span%3E%3Cspan%20class%3D%22badge%22%3E%27%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29.toLocaleString%28%29%20%2B%20%27%3C/span%3E%27%3B%20li.onclick%20%3D%20%28%29%20%3D%3E%20selectRoom%28rid%2C%20li%29%3B%20roomListEl.appendChild%28li%29%3B%20%7D%29%3B%20%7D%20%20function%20selectRoom%28rid%2C%20el%29%20%7B%20document.querySelectorAll%28%27.room-item%27%29.forEach%28i%20%3D%3E%20i.classList.remove%28%27active%27%29%29%3B%20if%20%28el%29%20el.classList.add%28%27active%27%29%3B%20const%20r%20%3D%20data%5Brid%5D%3B%20activeTitleEl.innerHTML%20%3D%20escapeHtml%28r.name%20%7C%7C%20%27%E7%84%A1%E9%A1%8C%27%29%20%2B%20%27%20%3Cspan%20style%3D%22font-size%3A12px%3Bcolor%3A%23888%3B%22%3E%28RID%3A%20%27%20%2B%20rid%20%2B%20%27%20/%20%27%20%2B%20%28r.messages%3F.length%20%7C%7C%200%29.toLocaleString%28%29%20%2B%20%27%20%E4%BB%B6%29%3C/span%3E%27%3B%20messagesEl.innerHTML%20%3D%20%22%22%3B%20%28r.messages%20%7C%7C%20%5B%5D%29.forEach%28m%20%3D%3E%20%7B%20const%20div%20%3D%20document.createElement%28%27div%27%29%3B%20div.className%20%3D%20%27message%27%3B%20let%20filesHtml%20%3D%20%27%27%3B%20if%20%28m.files%20%26%26%20m.files.length%29%20%7B%20filesHtml%20%3D%20%27%3Cdiv%20class%3D%22msg-files%22%3E%3Cstrong%3E%E6%B7%BB%E4%BB%98%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%3A%3C/strong%3E%20%27%20%2B%20m.files.map%28f%20%3D%3E%20%27%3Ca%20class%3D%22file-link%22%20href%3D%22%27%20%2B%20%28f.href%20%7C%7C%20%27%23%27%29%20%2B%20%27%22%20target%3D%22_blank%22%3E%27%20%2B%20escapeHtml%28f.name%20%7C%7C%20%27%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%27%29%20%2B%20%27%3C/a%3E%27%29.join%28%27%2C%20%27%29%20%2B%20%27%3C/div%3E%27%3B%20%7D%20div.innerHTML%20%3D%20%27%3Cdiv%20class%3D%22msg-meta%22%3E%3Cspan%20class%3D%22msg-sender%22%3E%27%20%2B%20escapeHtml%28m.sender%20%7C%7C%20%28%27User%20%27%20%2B%20%28m.aid%20%7C%7C%20%27%27%29%29%29%20%2B%20%27%3C/span%3E%3Cspan%3E%27%20%2B%20escapeHtml%28m.time%20%7C%7C%20%27%27%29%20%2B%20%27%20%28idx%3A%20%27%20%2B%20%28m.index%20%7C%7C%20%27%27%29%20%2B%20%27%29%3C/span%3E%3C/div%3E%3Cdiv%20class%3D%22msg-body%22%3E%27%20%2B%20escapeHtml%28m.body%20%7C%7C%20%27%27%29%20%2B%20%27%3C/div%3E%27%20%2B%20filesHtml%3B%20messagesEl.appendChild%28div%29%3B%20%7D%29%3B%20messagesEl.scrollTop%20%3D%200%3B%20%7D%20%20function%20escapeHtml%28str%29%20%7B%20return%20%28str%20%7C%7C%20%27%27%29.replace%28/%26/g%2C%20%27%26amp%3B%27%29.replace%28/%3C/g%2C%20%27%26lt%3B%27%29.replace%28/%3E/g%2C%20%27%26gt%3B%27%29.replace%28/%22/g%2C%20%27%26quot%3B%27%29%3B%20%7D%20document.getElementById%28%27search%27%29.addEventListener%28%27input%27%2C%20e%20%3D%3E%20renderRooms%28e.target.value%29%29%3B%20renderRooms%28%29%3B%20if%20%28rids.length%29%20selectRoom%28rids%5B0%5D%2C%20roomListEl.firstChild%29%3B%20%3C%5C/script%3E%20%3C/body%3E%20%3C/html%3E%60%3B%20%20const%20blobHtml%20%3D%20new%20Blob%28%5BhtmlTemplate%5D%2C%20%7B%20type%3A%20%27text/html%27%20%7D%29%3B%20const%20aHtml%20%3D%20document.createElement%28%27a%27%29%3B%20aHtml.href%20%3D%20URL.createObjectURL%28blobHtml%29%3B%20aHtml.download%20%3D%20%60chatwork_viewer_%24%7BdateStr%7D.html%60%3B%20aHtml.click%28%29%3B%20%20statusTitle.innerText%20%3D%20%27%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E5%AE%8C%E4%BA%86%EF%BC%81%27%3B%20log%28%22%F0%9F%8E%89%20%E5%AE%8C%E4%BA%86%EF%BC%81JSON%E3%81%A8%E3%82%AA%E3%83%95%E3%83%A9%E3%82%A4%E3%83%B3HTML%E3%83%93%E3%83%A5%E3%83%BC%E3%82%A2%E3%81%8C%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E3%81%95%E3%82%8C%E3%81%BE%E3%81%97%E3%81%9F%E3%80%82%22%29%3B%20cancelBtn.innerText%20%3D%20%27%E9%96%89%E3%81%98%E3%82%8B%27%3B%20cancelBtn.onclick%20%3D%20%28%29%20%3D%3E%20modal.remove%28%29%3B%20window.__cw_backup_running%20%3D%20false%3B%20%7D%29%28%29%3B%20`;
+
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(bookmarkletCode);
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3500);
+    } catch (err) {
+      const ta = document.createElement('textarea');
+      ta.value = bookmarkletCode;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3500);
+    }
+  });
+
+  // Segmented Tab Switcher in Simulator
+  const tabs = document.querySelectorAll('.stage-tab');
+  const feedConsole = document.getElementById('stage-feed-console');
+  const feedViewer = document.getElementById('stage-feed-viewer');
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const target = tab.dataset.tab;
+      if (target === 'console') {
+        feedConsole.style.display = 'flex';
+        feedViewer.style.display = 'none';
+      } else {
+        feedConsole.style.display = 'none';
+        feedViewer.style.display = 'block';
+      }
+    });
+  });
+
+  // Accordion FAQ
+  document.querySelectorAll('.faq-item').forEach(item => {
+    item.addEventListener('click', () => {
+      item.classList.toggle('open');
+    });
+  });
+</script>
 </body>
 </html>
